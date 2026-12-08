@@ -1146,7 +1146,7 @@ switch ($action) {
     case 'download_support_bundle':
         $bundleData = [
             'generated_at'   => date('Y-m-d H:i:s'),
-            'plugin_version' => '2026.11.17',
+            'plugin_version' => '2026.12.08',
             'php_version'    => PHP_VERSION,
             'os'             => PHP_OS,
             'settings'       => $settings,

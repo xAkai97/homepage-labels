@@ -3,7 +3,7 @@
 <!DOCTYPE PLUGIN [
   <!ENTITY name        "homepage-labels">
   <!ENTITY author      "xAkai97">
-  <!ENTITY version     "2026.11.17">
+  <!ENTITY version     "2026.12.08">
   <!ENTITY gitURL      "https://raw.githubusercontent.com/xAkai97/homepage-labels/main">
   <!ENTITY pluginURL   "&gitURL;/homepage-labels.plg">
   <!ENTITY pkgURL      "&gitURL;/archive/&name;-&version;.txz">
@@ -23,6 +23,13 @@
          support="https://github.com/xAkai97/homepage-labels/issues">
 
 <CHANGES>
+###2026.12.08
+- Groups: Added read-only Homepage `settings.yaml` `layout:` scanner supporting map-style, list-style, nested subgroups, flow objects, and container mount auto-detection
+- Settings: Added `HOMEPAGE_SETTINGS_FILE_PATH` setting with live detection status and automatic fallback
+- UI: Fixed Group combobox Unraid button styling override, dropdown clipping, focus/selection behavior, and XML attribute diff hints
+- UI: Fixed dimmed/optional field rows so clicking anywhere in the field row activates it, hides action buttons while dimmed, and cleanly restores the disabled hint on deactivation
+- Tests: Expanded automated test suite to 84 passing tests covering YAML layout scanning and dimmed field interaction
+
 ###2026.11.17
 - Icons: Added automatic discovery of local custom icon directories from Homepage container mounts and thumbnail streaming via get_icon_thumb
 - UI: Restricted the secret reveal toggle button exclusively to sensitive fields (passwords, API keys, tokens, secrets)
