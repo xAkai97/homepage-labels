@@ -309,7 +309,7 @@ function renderInteractiveFieldRow($target, $value, $metadata, $isActive, $isReq
     }
     $html .= '</div>' . "\n"; // .homepage-field-label-col
 
-    $html .= '<div class="homepage-field-input-col" onclick="event.stopPropagation()">' . "\n";
+    $html .= '<div class="homepage-field-input-col">' . "\n";
     $html .= '<div class="homepage-field-input-wrap">' . "\n";
 
     // Disabled attribute for dimmed fields (prevents inclusion in form serialization)
@@ -325,17 +325,46 @@ function renderInteractiveFieldRow($target, $value, $metadata, $isActive, $isReq
     $isSecret = $cfgMaskBool;
 
     if ($target === 'homepage.group') {
+        $isStructuredGroups = is_array($groupSuggestions)
+            && (array_key_exists('layout_groups', $groupSuggestions) || array_key_exists('template_groups', $groupSuggestions));
         // Special combobox for group
         $html .= '<div class="homepage-combobox-wrap">' . "\n";
         $html .= '<input type="text" name="labels[' . $safeTarget . ']" id="homepage-group-input" class="homepage-combobox-input" value="' . htmlspecialchars($value) . '" placeholder="' . $placeholder . '" data-default="' . $defaultVal . '" autocomplete="off"' . $disabledAttr . '>' . "\n";
         $html .= '<button type="button" class="homepage-combobox-toggle" tabindex="-1" onclick="homepageToggleCombobox(event)" title="Choose existing group"><i class="fa fa-chevron-down"></i></button>' . "\n";
         $html .= '<div class="homepage-combobox-menu" id="homepage-group-menu">' . "\n";
-        foreach ($groupSuggestions as $grp) {
-            $html .= '<div class="homepage-combobox-item" data-value="' . htmlspecialchars($grp) . '">';
-            $html .= '<i class="fa fa-folder-o"></i> ' . htmlspecialchars($grp) . '</div>' . "\n";
+        if ($isStructuredGroups) {
+            $layoutGroups = $groupSuggestions['layout_groups'] ?? [];
+            $templateGroups = $groupSuggestions['template_groups'] ?? [];
+            if (!empty($layoutGroups)) {
+                $html .= '<div class="homepage-combobox-section" data-source="settings">From settings.yaml</div>' . "\n";
+                foreach ($layoutGroups as $item) {
+                    $gName = (string)($item['name'] ?? '');
+                    if ($gName === '') continue;
+                    $gParent = (string)($item['parent'] ?? '');
+                    $parentAttr = $gParent !== '' ? ' data-parent="' . htmlspecialchars($gParent) . '"' : '';
+                    $parentBadge = $gParent !== '' ? '<span class="homepage-combobox-parent">in ' . htmlspecialchars($gParent) . '</span>' : '';
+                    $html .= '<div class="homepage-combobox-item" data-value="' . htmlspecialchars($gName) . '"' . $parentAttr . '>';
+                    $html .= '<i class="fa fa-folder-o"></i> <span>' . htmlspecialchars($gName) . '</span>' . $parentBadge . '</div>' . "\n";
+                }
+            }
+            if (!empty($templateGroups)) {
+                $html .= '<div class="homepage-combobox-section" data-source="templates">From Container Templates</div>' . "\n";
+                foreach ($templateGroups as $grp) {
+                    $safeGrp = htmlspecialchars((string)$grp);
+                    $html .= '<div class="homepage-combobox-item" data-value="' . $safeGrp . '">';
+                    $html .= '<i class="fa fa-folder-o"></i> <span>' . $safeGrp . '</span></div>' . "\n";
+                }
+            }
+        } else {
+            foreach ($groupSuggestions as $grp) {
+                $safeGrp = htmlspecialchars((string)$grp);
+                $html .= '<div class="homepage-combobox-item" data-value="' . $safeGrp . '">';
+                $html .= '<i class="fa fa-folder-o"></i> <span>' . $safeGrp . '</span></div>' . "\n";
+            }
         }
         $html .= '</div>' . "\n";
         $html .= '</div>' . "\n";
+        $html .= ' <button type="button" class="homepage-btn homepage-btn--config homepage-btn--scan-groups" id="btn-scan-homepage-groups" onclick="homepageScanSettingsGroups(this)" title="Scan Homepage settings.yaml layout section for group names (read-only)"><i class="fa fa-search"></i> Scan</button>' . "\n";
     } elseif ($fieldType === 'select' && isset($metadata['options'])) {
         $html .= '<select name="labels[' . $safeTarget . ']" id="' . $inputId . '" data-default="' . $defaultVal . '" onchange="homepageOnFieldChange()"' . $disabledAttr . '>' . "\n";
         foreach ($metadata['options'] as $opt) {
@@ -1268,6 +1297,8 @@ HTML;
  * @return string HTML markup
  */
 function renderBulkGroupModal($existingGroups = []) {
+    $isStructured = is_array($existingGroups)
+        && (array_key_exists('layout_groups', $existingGroups) || array_key_exists('template_groups', $existingGroups));
     $html = <<<HTML
 <div id="homepage-bulk-group-modal" class="homepage-modal-backdrop" style="display:none;" onclick="if(event.target===this)homepageCloseBulkGroupModal();">
     <div class="homepage-modal-dialog" style="max-width:36em;height:auto;">
@@ -1286,16 +1317,45 @@ function renderBulkGroupModal($existingGroups = []) {
             <div id="homepage-bulk-group-list" class="homepage-import-detected-pills" style="margin-bottom:1.2em;max-height:6em;overflow-y:auto;"></div>
 
             <div style="margin-bottom:1em;">
-                <label style="display:block;font-weight:600;font-size:0.9em;margin-bottom:0.4em;">Choose Existing Group:</label>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0.4em;">
+                    <label for="homepage-bulk-group-select" style="display:block;font-weight:600;font-size:0.9em;margin:0;">Choose Existing Group:</label>
+                    <button type="button" id="btn-scan-bulk-groups" class="homepage-btn homepage-btn--config" style="height:1.9em !important;padding:0 0.65em !important;font-size:0.82em !important;" onclick="homepageScanBulkGroups(this)" title="Scan Homepage settings.yaml layout section for group names (read-only)"><i class="fa fa-search"></i> Scan settings.yaml</button>
+                </div>
                 <select id="homepage-bulk-group-select" style="width:100%;box-sizing:border-box;padding:0.5em;" onchange="$('#homepage-bulk-group-input').val(this.value)">
                     <option value="">-- Or enter a new group name below --</option>
 HTML;
-    foreach ($existingGroups as $grp) {
-        $safeGrp = htmlspecialchars($grp);
-        $html .= '<option value="' . $safeGrp . '">' . $safeGrp . '</option>' . "\n";
+    if ($isStructured) {
+        $layoutGroups = $existingGroups['layout_groups'] ?? [];
+        $templateGroups = $existingGroups['template_groups'] ?? [];
+        if (!empty($layoutGroups)) {
+            $html .= '<optgroup label="From Homepage settings.yaml">' . "\n";
+            foreach ($layoutGroups as $item) {
+                $gName = (string)($item['name'] ?? '');
+                if ($gName === '') continue;
+                $safeGrp = htmlspecialchars($gName);
+                $gParent = (string)($item['parent'] ?? '');
+                $labelText = $safeGrp . ($gParent !== '' ? ' (in ' . htmlspecialchars($gParent) . ')' : '');
+                $html .= '<option value="' . $safeGrp . '">' . $labelText . '</option>' . "\n";
+            }
+            $html .= '</optgroup>' . "\n";
+        }
+        if (!empty($templateGroups)) {
+            $html .= '<optgroup label="From Container Templates">' . "\n";
+            foreach ($templateGroups as $grp) {
+                $safeGrp = htmlspecialchars((string)$grp);
+                $html .= '<option value="' . $safeGrp . '">' . $safeGrp . '</option>' . "\n";
+            }
+            $html .= '</optgroup>' . "\n";
+        }
+    } else {
+        foreach ($existingGroups as $grp) {
+            $safeGrp = htmlspecialchars((string)$grp);
+            $html .= '<option value="' . $safeGrp . '">' . $safeGrp . '</option>' . "\n";
+        }
     }
     $html .= <<<HTML
                 </select>
+                <div id="homepage-bulk-scan-status" style="display:none;font-size:0.82em;margin-top:0.35em;opacity:0.85;"></div>
             </div>
 
             <div style="margin-bottom:1em;">

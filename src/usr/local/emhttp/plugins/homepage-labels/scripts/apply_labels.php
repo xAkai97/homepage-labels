@@ -146,6 +146,24 @@ switch ($action) {
         ]);
         break;
 
+    // -------------------------------------------------------
+    // SCAN_HOMEPAGE_GROUPS: Read-only scan of Homepage settings.yaml layout groups
+    // -------------------------------------------------------
+    case 'scan_homepage_groups':
+        $scan = scanHomepageLayoutGroups($settings);
+        $existingGroups = getExistingGroups();
+        $templateOnly = array_values(array_diff($existingGroups, $scan['groups']));
+        echo json_encode([
+            'success'         => $scan['success'],
+            'found'           => $scan['found'],
+            'path'            => $scan['path'],
+            'groups'          => $scan['groups'],
+            'group_items'     => $scan['group_items'],
+            'template_groups' => $templateOnly,
+            'error'           => $scan['error'],
+        ]);
+        break;
+
 
     // -------------------------------------------------------
     // GET_ICON_THUMB: Safely stream icon thumbnail image
@@ -384,12 +402,13 @@ switch ($action) {
             $name = !empty($incomingLabels[$target]['name']) ? $incomingLabels[$target]['name'] : (!empty($existingLabels[$target]['name']) ? $existingLabels[$target]['name'] : targetToHumanName($target));
 
             $detailedDiffs[] = [
-                'target'   => $target,
-                'name'     => $name,
-                'status'   => $status,
-                'old_val'  => $isMasked ? ($oldVal !== '' ? '••••••••' : '') : $oldVal,
-                'new_val'  => $isMasked ? ($newVal !== '' ? '••••••••' : '') : $newVal,
-                'masked'   => $isMasked,
+                'target'    => $target,
+                'name'      => $name,
+                'status'    => $status,
+                'old_val'   => $isMasked ? ($oldVal !== '' ? '••••••••' : '') : $oldVal,
+                'new_val'   => $isMasked ? ($newVal !== '' ? '••••••••' : '') : $newVal,
+                'masked'    => $isMasked,
+                'attr_only' => ($status === 'modified' && $oldVal === $newVal),
             ];
         }
 

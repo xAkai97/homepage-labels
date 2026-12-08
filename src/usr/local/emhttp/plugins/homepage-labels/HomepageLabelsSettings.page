@@ -307,6 +307,31 @@ $fontScale = $settings['UI_FONT_SCALE'] ?? '100';
         <span style="display:block;margin-top:4px;font-size:0.85em;opacity:0.75;">Target path for 1-click synchronization to Homepage's <code>services.yaml</code> file in appdata.</span>
     </dd>
 
+    <dt><label for="HOMEPAGE_SETTINGS_FILE_PATH">Homepage settings.yaml Path:</label></dt>
+    <dd>
+        <?php
+        $defaultSettingsFile = '/mnt/user/appdata/homepage/config/settings.yaml';
+        $autoSettingsFile = resolveHomepageSettingsFilePath(array_merge($settings, ['HOMEPAGE_SETTINGS_FILE_PATH' => '']));
+        $placeholderSettingsFile = !empty($autoSettingsFile) ? $autoSettingsFile : $defaultSettingsFile;
+        $explicitSettingsFile = trim((string)($settings['HOMEPAGE_SETTINGS_FILE_PATH'] ?? $defaultSettingsFile));
+        $scanStatus = scanHomepageLayoutGroups($settings);
+        ?>
+        <input type="text" id="HOMEPAGE_SETTINGS_FILE_PATH" name="HOMEPAGE_SETTINGS_FILE_PATH" value="<?= htmlspecialchars($explicitSettingsFile) ?>" placeholder="<?= htmlspecialchars($placeholderSettingsFile) ?>">
+        <?php
+        if ($scanStatus['found']) {
+            $grpCount = count($scanStatus['groups']);
+            if ($explicitSettingsFile !== '' && $scanStatus['path'] === $explicitSettingsFile) {
+                echo '<span class="green-text" style="display:block;margin-top:4px;font-size:0.85em;font-weight:600;"><i class="fa fa-check-circle"></i> File accessible (' . $grpCount . ' layout group(s) found)</span>';
+            } else {
+                echo '<span class="green-text" style="display:block;margin-top:4px;font-size:0.85em;font-weight:600;"><i class="fa fa-magic"></i> Auto-detected: <code>' . htmlspecialchars($scanStatus['path']) . '</code> (' . $grpCount . ' layout group(s) found)</span>';
+            }
+        } elseif ($explicitSettingsFile !== '') {
+            echo '<span class="red-text" style="display:block;margin-top:4px;font-size:0.85em;font-weight:600;"><i class="fa fa-exclamation-triangle"></i> File does not exist or is inaccessible</span>';
+        }
+        ?>
+        <span style="display:block;margin-top:4px;font-size:0.85em;opacity:0.75;">Path to Homepage's <code>settings.yaml</code> for read-only scanning of <code>layout:</code> group names. Leave blank or default to auto-detect from your Homepage container or standard appdata paths.</span>
+    </dd>
+
     <dt>&nbsp;</dt>
     <dd>
         <input type="submit" name="submit_settings" value="Apply">

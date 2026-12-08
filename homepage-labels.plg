@@ -140,6 +140,7 @@ if [ ! -f "${CFG_DIR}/settings.cfg" ]; then
     echo 'CUSTOM_ICONS_URL_PREFIX="/icons/"' >> "${CFG_DIR}/settings.cfg"
     echo 'UI_FONT_SCALE="100"' >> "${CFG_DIR}/settings.cfg"
     echo 'HOMEPAGE_SERVICES_FILE_PATH="/mnt/user/appdata/homepage/config/services.yaml"' >> "${CFG_DIR}/settings.cfg"
+    echo 'HOMEPAGE_SETTINGS_FILE_PATH="/mnt/user/appdata/homepage/config/settings.yaml"' >> "${CFG_DIR}/settings.cfg"
     echo 'DOCKER_EDIT_OVERLAY="true"' >> "${CFG_DIR}/settings.cfg"
     echo " Default settings.cfg created."
 fi

@@ -108,6 +108,7 @@ function getDefaultPluginSettings() {
         'CUSTOM_ICONS_URL_PREFIX'     => '/icons/',
         'UI_FONT_SCALE'               => '100',
         'HOMEPAGE_SERVICES_FILE_PATH' => '/mnt/user/appdata/homepage/config/services.yaml',
+        'HOMEPAGE_SETTINGS_FILE_PATH' => '/mnt/user/appdata/homepage/config/settings.yaml',
         'DOCKER_EDIT_OVERLAY'         => 'true',
     ];
 }
@@ -893,6 +894,387 @@ function getExistingGroups() {
     sort($groups);
 
     return $groups;
+}
+
+/**
+ * Strip an unquoted YAML inline comment (# ...) from a single line.
+ *
+ * @param string $line Raw YAML line
+ * @return string Line with unquoted comment removed
+ */
+function stripYamlInlineComment($line) {
+    $len = strlen($line);
+    $inSingle = false;
+    $inDouble = false;
+    $escaped = false;
+
+    for ($i = 0; $i < $len; $i++) {
+        $ch = $line[$i];
+        if ($inDouble) {
+            if ($escaped) {
+                $escaped = false;
+                continue;
+            }
+            if ($ch === '\\') {
+                $escaped = true;
+                continue;
+            }
+            if ($ch === '"') {
+                $inDouble = false;
+            }
+            continue;
+        }
+        if ($inSingle) {
+            if ($ch === "'") {
+                if ($i + 1 < $len && $line[$i + 1] === "'") {
+                    $i++;
+                    continue;
+                }
+                $inSingle = false;
+            }
+            continue;
+        }
+        if ($ch === '"') {
+            $inDouble = true;
+        } elseif ($ch === "'") {
+            $inSingle = true;
+        } elseif ($ch === '#' && ($i === 0 || $line[$i - 1] === ' ' || $line[$i - 1] === "\t")) {
+            return substr($line, 0, $i);
+        }
+    }
+
+    return $line;
+}
+
+/**
+ * Unquote a YAML scalar key, handling escaped double quotes and doubled single quotes.
+ *
+ * @param string $raw Raw YAML key token
+ * @return string Unquoted key name
+ */
+function unquoteYamlKey($raw) {
+    $trimmed = trim((string)$raw);
+    $len = strlen($trimmed);
+    if ($len >= 2) {
+        $first = $trimmed[0];
+        $last = $trimmed[$len - 1];
+        if ($first === '"' && $last === '"') {
+            return strtr(substr($trimmed, 1, -1), ['\\"' => '"', '\\\\' => '\\']);
+        }
+        if ($first === "'" && $last === "'") {
+            return str_replace("''", "'", substr($trimmed, 1, -1));
+        }
+    }
+    return $trimmed;
+}
+
+/**
+ * Parse group and subgroup names from the `layout:` section of Homepage's settings.yaml.
+ *
+ * Supports both list-style (`- Group:`) and map-style (`Group:`) layouts as well as
+ * nested subgroups (e.g., `Status:` -> `Health:`, `Monitor:`), while filtering out
+ * Homepage layout configuration keys (`header`, `style`, `columns`, etc.).
+ *
+ * @param string $yamlContent Raw contents of settings.yaml
+ * @return array List of ['name' => string, 'parent' => ?string, 'has_children' => bool]
+ */
+function parseHomepageSettingsLayoutGroups($yamlContent) {
+    if (!is_string($yamlContent) || trim($yamlContent) === '') {
+        return [];
+    }
+
+    $lines = preg_split('/\r\n|\r|\n/', $yamlContent);
+    if (!$lines) {
+        return [];
+    }
+
+    $knownOptions = [
+        'style',
+        'columns',
+        'rows',
+        'header',
+        'icon',
+        'tab',
+        'initiallycollapsed',
+        'useequalheights',
+        'fivecolumns',
+        'target',
+    ];
+
+    $inLayout = false;
+    $items = [];
+    $seen = [];
+    $stack = [];
+
+    foreach ($lines as $rawLine) {
+        $cleanRaw = stripYamlInlineComment($rawLine);
+        $trimmedAll = trim($cleanRaw);
+
+        if (!$inLayout) {
+            if (preg_match('/^layout\s*:\s*$/', $trimmedAll) && !preg_match('/^[ \t]/', $rawLine)) {
+                $inLayout = true;
+            }
+            continue;
+        }
+
+        if ($trimmedAll === '') {
+            continue;
+        }
+
+        if (preg_match('/^(?:---|\.\.\.)\s*$/', $trimmedAll) && !preg_match('/^[ \t]/', $rawLine)) {
+            break;
+        }
+
+        preg_match('/^([ \t]*)(.*)$/', $cleanRaw, $indentMatch);
+        $indentStr = str_replace("\t", '  ', $indentMatch[1] ?? '');
+        $indent = strlen($indentStr);
+        $trimmed = trim($indentMatch[2] ?? '');
+
+        if ($indent === 0) {
+            break;
+        }
+
+        while (!empty($stack) && end($stack)['indent'] >= $indent) {
+            array_pop($stack);
+        }
+
+        $groupName = null;
+        $keyPattern = '/^((?:"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\']|\'\')*\'|[^"\':][^:]*?))\s*:\s*(.*)$/';
+
+        if (preg_match('/^-\s*(.+)$/', $trimmed, $listMatch)) {
+            $body = trim($listMatch[1]);
+            if (preg_match($keyPattern, $body, $kvMatch)) {
+                $key = unquoteYamlKey($kvMatch[1]);
+                $val = trim($kvMatch[2]);
+                $isGroupVal = ($val === '' || preg_match('/^\{.*\}$/', $val) === 1);
+                if ($key !== '' && !in_array(strtolower($key), $knownOptions, true) && $isGroupVal) {
+                    $groupName = $key;
+                }
+            } elseif ($body !== '' && (preg_match('/^(?:"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\']|\'\')*\')$/', $body) === 1 || strpos($body, ':') === false)) {
+                $key = unquoteYamlKey($body);
+                if ($key !== '' && !in_array(strtolower($key), $knownOptions, true)) {
+                    $groupName = $key;
+                }
+            }
+        } elseif (preg_match($keyPattern, $trimmed, $mapMatch)) {
+            $key = unquoteYamlKey($mapMatch[1]);
+            $val = trim($mapMatch[2]);
+            $isGroupVal = ($val === '' || preg_match('/^\{.*\}$/', $val) === 1);
+            if ($key !== '' && !in_array(strtolower($key), $knownOptions, true) && $isGroupVal) {
+                $groupName = $key;
+            }
+        }
+
+        if ($groupName === null) {
+            continue;
+        }
+
+        $parentName = null;
+        if (!empty($stack)) {
+            $top = end($stack);
+            $parentName = $top['name'];
+            $items[$top['idx']]['has_children'] = true;
+        }
+
+        if (!isset($seen[$groupName])) {
+            $newIdx = count($items);
+            $items[] = [
+                'name'         => $groupName,
+                'parent'       => $parentName,
+                'has_children' => false,
+            ];
+            $seen[$groupName] = $newIdx;
+            $stack[] = [
+                'indent' => $indent,
+                'name'   => $groupName,
+                'idx'    => $newIdx,
+            ];
+        } else {
+            $stack[] = [
+                'indent' => $indent,
+                'name'   => $groupName,
+                'idx'    => $seen[$groupName],
+            ];
+        }
+    }
+
+    return $items;
+}
+
+/**
+ * Discover candidate paths for Homepage's settings.yaml file.
+ *
+ * @param array $settings Plugin settings
+ * @return array Existing file paths in priority order
+ */
+function getHomepageSettingsCandidatePaths($settings = []) {
+    $defaultSettingsPath = getDefaultPluginSettings()['HOMEPAGE_SETTINGS_FILE_PATH'];
+    $configured = isset($settings['HOMEPAGE_SETTINGS_FILE_PATH']) ? trim((string)$settings['HOMEPAGE_SETTINGS_FILE_PATH']) : '';
+    if ($configured !== '') {
+        if (is_file($configured)) {
+            return [$configured];
+        }
+        if ($configured !== $defaultSettingsPath) {
+            return [];
+        }
+    }
+
+    $candidates = [];
+
+    if (defined('HOMEPAGE_SETTINGS_YAML_PATH') && is_file(HOMEPAGE_SETTINGS_YAML_PATH)) {
+        $candidates[] = HOMEPAGE_SETTINGS_YAML_PATH;
+    }
+
+    if (!function_exists('findHomepageContainer')) {
+        $validatorScript = defined('VALIDATOR_SCRIPT_PATH')
+            ? VALIDATOR_SCRIPT_PATH
+            : (file_exists(__DIR__ . '/../scripts/validator.php')
+                ? __DIR__ . '/../scripts/validator.php'
+                : '/usr/local/emhttp/plugins/homepage-labels/scripts/validator.php');
+        if (file_exists($validatorScript)) {
+            require_once $validatorScript;
+        }
+    }
+
+    $hpContainerKey = $settings['HOMEPAGE_CONTAINER_NAME'] ?? 'homepage';
+    if (function_exists('findHomepageContainer') && function_exists('readTemplate')) {
+        $hpName = findHomepageContainer($hpContainerKey);
+        if (!empty($hpName)) {
+            $tRes = readTemplate($hpName);
+            if (!empty($tRes['success']) && !empty($tRes['doc'])) {
+                $configs = $tRes['doc']->getElementsByTagName('Config');
+                for ($i = 0; $i < $configs->length; $i++) {
+                    $cfg = $configs->item($i);
+                    if (strtolower($cfg->getAttribute('Type')) !== 'path') {
+                        continue;
+                    }
+                    $target = strtolower(trim($cfg->getAttribute('Target')));
+                    $hostPath = trim($cfg->nodeValue);
+                    if ($hostPath === '') {
+                        continue;
+                    }
+                    if ($target === '/app/config' || $target === '/config' || substr($target, -7) === '/config') {
+                        $trimmedHost = rtrim($hostPath, "/\\");
+                        $candidates[] = $trimmedHost . DIRECTORY_SEPARATOR . 'settings.yaml';
+                        $candidates[] = $trimmedHost . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'settings.yaml';
+                    }
+                }
+            }
+        }
+    }
+
+    if (!empty($settings['HOMEPAGE_SERVICES_FILE_PATH'])) {
+        $svcPath = trim((string)$settings['HOMEPAGE_SERVICES_FILE_PATH']);
+        $svcDir = dirname($svcPath);
+        $candidates[] = rtrim($svcDir, "/\\") . DIRECTORY_SEPARATOR . 'settings.yaml';
+        $parentDir = dirname($svcDir);
+        if ($parentDir !== '' && $parentDir !== '.' && $parentDir !== $svcDir) {
+            $candidates[] = rtrim($parentDir, "/\\") . DIRECTORY_SEPARATOR . 'settings.yaml';
+        }
+    }
+
+    $standardPaths = [
+        '/mnt/user/appdata/homepage/settings.yaml',
+        '/mnt/user/appdata/homepage/config/settings.yaml',
+        '/mnt/cache/appdata/homepage/settings.yaml',
+        '/mnt/cache/appdata/homepage/config/settings.yaml',
+    ];
+    foreach ($standardPaths as $stdPath) {
+        $candidates[] = $stdPath;
+    }
+
+    $existing = [];
+    foreach ($candidates as $path) {
+        if ($path !== '' && is_file($path) && !in_array($path, $existing, true)) {
+            $existing[] = $path;
+        }
+    }
+
+    return $existing;
+}
+
+/**
+ * Resolve the primary Homepage settings.yaml file path.
+ *
+ * @param array $settings Plugin settings
+ * @return string Existing file path or empty string
+ */
+function resolveHomepageSettingsFilePath($settings = []) {
+    $paths = getHomepageSettingsCandidatePaths($settings);
+    return !empty($paths) ? $paths[0] : '';
+}
+
+/**
+ * Scan Homepage's settings.yaml (read-only) to extract layout group names.
+ *
+ * @param array       $settings Plugin settings
+ * @param string|null $filePath Optional explicit file path override (for tests)
+ * @return array ['success' => bool, 'found' => bool, 'path' => string, 'groups' => array, 'group_items' => array, 'error' => ?string]
+ */
+function scanHomepageLayoutGroups($settings = [], $filePath = null) {
+    $configuredPath = isset($settings['HOMEPAGE_SETTINGS_FILE_PATH']) ? trim((string)$settings['HOMEPAGE_SETTINGS_FILE_PATH']) : '';
+    $resolvedPath = ($filePath !== null && $filePath !== '')
+        ? $filePath
+        : resolveHomepageSettingsFilePath($settings);
+
+    if ($resolvedPath === '' || !is_file($resolvedPath)) {
+        $displayPath = ($filePath !== null && $filePath !== '') ? $filePath : $configuredPath;
+        return [
+            'success'     => false,
+            'found'       => false,
+            'path'        => $displayPath,
+            'groups'      => [],
+            'group_items' => [],
+            'error'       => $displayPath !== ''
+                ? "Homepage settings.yaml not found at: {$displayPath}"
+                : 'Homepage settings.yaml could not be auto-detected. Configure its path in Global Settings.',
+        ];
+    }
+
+    $content = @file_get_contents($resolvedPath);
+    if ($content === false) {
+        return [
+            'success'     => false,
+            'found'       => false,
+            'path'        => $resolvedPath,
+            'groups'      => [],
+            'group_items' => [],
+            'error'       => "Unable to read Homepage settings.yaml at: {$resolvedPath}",
+        ];
+    }
+
+    $items = parseHomepageSettingsLayoutGroups($content);
+    $groups = array_column($items, 'name');
+
+    return [
+        'success'     => true,
+        'found'       => true,
+        'path'        => $resolvedPath,
+        'groups'      => $groups,
+        'group_items' => $items,
+        'error'       => null,
+    ];
+}
+
+/**
+ * Combine groups discovered from Homepage settings.yaml with existing container template groups.
+ *
+ * @param array $settings Plugin settings
+ * @return array ['layout_groups' => array, 'template_groups' => array, 'all_groups' => array, 'settings_path' => string, 'settings_found' => bool]
+ */
+function getCombinedGroupSuggestions($settings = []) {
+    $scan = scanHomepageLayoutGroups($settings);
+    $templateGroups = getExistingGroups();
+    $layoutGroupNames = $scan['groups'];
+    $templateOnly = array_values(array_diff($templateGroups, $layoutGroupNames));
+
+    return [
+        'layout_groups'   => $scan['group_items'],
+        'template_groups' => $templateOnly,
+        'all_groups'      => array_values(array_unique(array_merge($layoutGroupNames, $templateOnly))),
+        'settings_path'   => $scan['path'],
+        'settings_found'  => $scan['found'],
+    ];
 }
 
 /**

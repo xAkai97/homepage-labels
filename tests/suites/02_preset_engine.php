@@ -342,3 +342,261 @@ test('getIconCandidateDirectories() and resolveCustomIconsHostDir() discovery', 
     assertEqual($matched, '/icons/urbackup.png', 'matchLocalCustomIcon matches container to local icon file');
     return true;
 });
+
+// ----------------------------------------------------
+suite('Homepage settings.yaml Layout Scanner');
+// ----------------------------------------------------
+test('parseHomepageSettingsLayoutGroups() parses official map-style layouts, options, multi-level nesting, and flow objects', function() {
+    // 1. Official map-style layout with all known Homepage layout options & unknown scalar options
+    $mapYaml = <<<YAML
+layout:
+  Media: # primary media section
+    style: row
+    columns: 4
+    rows: 2
+    header: true
+    icon: mdi-filmstrip
+    tab: Main
+    initiallyCollapsed: true
+    useEqualHeights: true
+    fiveColumns: false
+    target: _blank
+    customOption: 123
+  Infrastructure:
+    style: column
+    Networking:
+      header: false
+      VPN:
+      DNS:
+    Storage:
+      NAS:
+  Bookmarks: { header: false }
+  "Quick Links": { style: row, columns: 3 }
+YAML;
+
+    $items = parseHomepageSettingsLayoutGroups($mapYaml);
+    $names = array_column($items, 'name');
+    assertEqual(
+        $names,
+        ['Media', 'Infrastructure', 'Networking', 'VPN', 'DNS', 'Storage', 'NAS', 'Bookmarks', 'Quick Links'],
+        'Extracts map-style groups, 3-level nested groups, and inline flow objects while filtering options'
+    );
+
+    $byName = [];
+    foreach ($items as $item) {
+        $byName[$item['name']] = $item;
+    }
+    assertEqual($byName['Media']['parent'], null, 'Media is top-level');
+    assertEqual($byName['Media']['has_children'], false, 'Media has no child groups');
+    assertEqual($byName['Infrastructure']['parent'], null, 'Infrastructure is top-level');
+    assertEqual($byName['Infrastructure']['has_children'], true, 'Infrastructure has children');
+    assertEqual($byName['Networking']['parent'], 'Infrastructure', 'Networking parent is Infrastructure');
+    assertEqual($byName['Networking']['has_children'], true, 'Networking has children');
+    assertEqual($byName['VPN']['parent'], 'Networking', 'VPN parent is Networking (3rd level)');
+    assertEqual($byName['DNS']['parent'], 'Networking', 'DNS parent is Networking (3rd level)');
+    assertEqual($byName['Storage']['parent'], 'Infrastructure', 'Storage parent is Infrastructure');
+    assertEqual($byName['NAS']['parent'], 'Storage', 'NAS parent is Storage');
+    assertEqual($byName['Bookmarks']['parent'], null, 'Flow-object Bookmarks is top-level');
+    assertEqual($byName['Quick Links']['parent'], null, 'Quoted flow-object Quick Links is top-level');
+    assertFalse(isset($byName['customOption']), 'Ignores scalar key/value options');
+    assertFalse(isset($byName['initiallyCollapsed']), 'Ignores Homepage layout option initiallyCollapsed');
+    return true;
+});
+
+test('parseHomepageSettingsLayoutGroups() parses list-style, bare list, and mixed layouts with nested subgroups', function() {
+    $listYaml = <<<YAML
+---
+# For configuration options and examples, please see:
+# https://gethomepage.dev/configs/settings
+statusStyle: "dot"
+
+background:
+    image: /images/rain.png
+    blur: sm # sm, "", md, xl
+
+layout:
+  - NAS:
+  - Dockers:
+  - Network:
+     header: false
+     VPN:
+     Internet:
+  - Status:
+     header: false
+     Health:
+     Monitor:
+
+providers:
+  openweathermap: openweathermapapikey
+  weatherapi: weatherapiapikey
+
+discovery: true
+YAML;
+
+    $items = parseHomepageSettingsLayoutGroups($listYaml);
+    $names = array_column($items, 'name');
+    assertEqual($names, ['NAS', 'Dockers', 'Network', 'VPN', 'Internet', 'Status', 'Health', 'Monitor'], 'Extracts all 8 groups and subgroups in order');
+
+    $byName = [];
+    foreach ($items as $item) {
+        $byName[$item['name']] = $item;
+    }
+    assertEqual($byName['NAS']['parent'], null, 'NAS has no parent');
+    assertEqual($byName['Network']['has_children'], true, 'Network marked as having children');
+    assertEqual($byName['VPN']['parent'], 'Network', 'VPN parent is Network');
+    assertEqual($byName['Internet']['parent'], 'Network', 'Internet parent is Network');
+    assertEqual($byName['Status']['has_children'], true, 'Status marked as having children');
+    assertEqual($byName['Health']['parent'], 'Status', 'Health parent is Status');
+    assertEqual($byName['Monitor']['parent'], 'Status', 'Monitor parent is Status');
+    assertFalse(isset($byName['header']), 'Ignores layout option header');
+    assertFalse(isset($byName['providers']), 'Stops at next top-level key providers');
+    assertFalse(isset($byName['discovery']), 'Ignores top-level discovery key');
+
+    // Bare list items & mixed map parent + list children
+    $mixedYaml = <<<YAML
+layout:
+  - Media
+  - "Home: Lab"
+  - Quick Tools: { style: row }
+  Networking:
+    - VPN:
+    - Firewall:
+YAML;
+    $mixedItems = parseHomepageSettingsLayoutGroups($mixedYaml);
+    assertEqual(array_column($mixedItems, 'name'), ['Media', 'Home: Lab', 'Quick Tools', 'Networking', 'VPN', 'Firewall'], 'Handles bare list items and mixed map+list nesting');
+    assertEqual($mixedItems[4]['parent'], 'Networking', 'List child VPN has map parent Networking');
+    assertEqual($mixedItems[5]['parent'], 'Networking', 'List child Firewall has map parent Networking');
+    return true;
+});
+
+test('parseHomepageSettingsLayoutGroups() handles quoted names, escaped quotes, tabs, CRLF, comments, duplicates, and empty layouts', function() {
+    // Escaped quotes, special chars, Unicode, tabs, CRLF, column-0 comments, nested layout:, and duplicates
+    $trickyYaml =
+        "otherSection:\r\n" .
+        "  layout:\r\n" .
+        "    FakeGroup:\r\n" .
+        "layout:\r\n" .
+        "# column-0 comment inside layout block must not break parsing\r\n" .
+        "\t\"Home: Lab\":\r\n" .
+        "\t\t\"Monitoring #1\":\r\n" .
+        "\t'Dev & Staging':\r\n" .
+        "\t\"Apps (Prod)\":\r\n" .
+        "\t\"My \\\"Core\\\" Apps\":\r\n" .
+        "\t'Server''s Tools':\r\n" .
+        "\t\"📡 Networking\":\r\n" .
+        "\t\"Home: Lab\":\r\n" .
+        "...\r\n" .
+        "afterDoc:\r\n" .
+        "  NotAGroup:\r\n";
+
+    $items = parseHomepageSettingsLayoutGroups($trickyYaml);
+    $names = array_column($items, 'name');
+    assertEqual(
+        $names,
+        ['Home: Lab', 'Monitoring #1', 'Dev & Staging', 'Apps (Prod)', 'My "Core" Apps', "Server's Tools", '📡 Networking'],
+        'Handles quoted special chars, escaped quotes, Unicode, tabs, CRLF, doc end marker, and deduplication'
+    );
+    assertEqual($items[1]['parent'], 'Home: Lab', 'Tab-indented child retains parent');
+    assertFalse(in_array('FakeGroup', $names, true), 'Ignores indented layout: outside top-level');
+    assertFalse(in_array('NotAGroup', $names, true), 'Stops at YAML document end marker ...');
+
+    // Empty / absent layouts
+    assertEqual(parseHomepageSettingsLayoutGroups(''), [], 'Empty string returns empty array');
+    assertEqual(parseHomepageSettingsLayoutGroups("# just comments\n"), [], 'Comments-only YAML returns empty array');
+    assertEqual(parseHomepageSettingsLayoutGroups("title: My Homelab\nbackground: {}\n"), [], 'YAML without layout section returns empty array');
+    assertEqual(parseHomepageSettingsLayoutGroups("layout: []\nproviders: {}\n"), [], 'Empty flow list layout: [] returns empty array');
+    assertEqual(parseHomepageSettingsLayoutGroups("layout: {}\nproviders: {}\n"), [], 'Empty flow map layout: {} returns empty array');
+    assertEqual(parseHomepageSettingsLayoutGroups("layout:\nproviders:\n  weather: key\n"), [], 'Empty layout followed by another top-level key returns empty array');
+    return true;
+});
+
+test('scanHomepageLayoutGroups(), path fallback priority, and getCombinedGroupSuggestions() handle all discovery sources', function() use ($sandboxDir, $templatesDir) {
+    $hpAppDir = $sandboxDir . DIRECTORY_SEPARATOR . 'homepage_appdata';
+    $hpConfigDir = $sandboxDir . DIRECTORY_SEPARATOR . 'homepage_svc_dir' . DIRECTORY_SEPARATOR . 'config';
+    $overrideDir = $sandboxDir . DIRECTORY_SEPARATOR . 'homepage_override';
+    @mkdir($hpAppDir, 0777, true);
+    @mkdir($hpConfigDir, 0777, true);
+    @mkdir($overrideDir, 0777, true);
+
+    $mountYaml = $hpAppDir . DIRECTORY_SEPARATOR . 'settings.yaml';
+    $siblingYaml = dirname($hpConfigDir) . DIRECTORY_SEPARATOR . 'settings.yaml';
+    $overrideYaml = $overrideDir . DIRECTORY_SEPARATOR . 'settings.yaml';
+
+    // Include "Media Management" (already in my-sonarr.xml) to verify deduplication in getCombinedGroupSuggestions()
+    file_put_contents($mountYaml, "layout:\n  - NAS:\n  - Media Management:\n  - Status:\n    Health:\n");
+    file_put_contents($siblingYaml, "layout:\n  - SiblingGroup:\n");
+    file_put_contents($overrideYaml, "layout:\n  - OverrideGroup:\n");
+
+    // 1. Auto-discovery via Homepage container /app/config mount, even when HOMEPAGE_SETTINGS_FILE_PATH is at default
+    $hpTemplate = $templatesDir . DIRECTORY_SEPARATOR . 'my-homepage.xml';
+    $xml = "<?xml version=\"1.0\"?>\n<Container version=\"2\">\n  <Name>homepage</Name>\n  <Repository>ghcr.io/gethomepage/homepage:latest</Repository>\n  <Config Name=\"Config\" Target=\"/app/config\" Default=\"\" Mode=\"rw\" Description=\"\" Type=\"Path\" Display=\"always\" Required=\"false\" Mask=\"false\">{$hpAppDir}</Config>\n</Container>\n";
+    file_put_contents($hpTemplate, $xml);
+
+    $defaultPath = getDefaultPluginSettings()['HOMEPAGE_SETTINGS_FILE_PATH'];
+    assertEqual($defaultPath, '/mnt/user/appdata/homepage/config/settings.yaml', 'Default HOMEPAGE_SETTINGS_FILE_PATH matches standard path');
+
+    $resolvedFromDefault = resolveHomepageSettingsFilePath([
+        'HOMEPAGE_CONTAINER_NAME'     => 'homepage',
+        'HOMEPAGE_SETTINGS_FILE_PATH' => $defaultPath,
+    ]);
+    assertEqual($resolvedFromDefault, $mountYaml, 'Falls back from missing default path to Homepage /app/config mount');
+
+    $scan = scanHomepageLayoutGroups([
+        'HOMEPAGE_CONTAINER_NAME'     => 'homepage',
+        'HOMEPAGE_SETTINGS_FILE_PATH' => $defaultPath,
+    ]);
+    assertTrue($scan['success'], 'Scan succeeds via mount fallback');
+    assertTrue($scan['found'], 'settings.yaml marked as found');
+    assertEqual($scan['groups'], ['NAS', 'Media Management', 'Status', 'Health'], 'Scanned expected layout groups');
+
+    // 2. Combined suggestions deduplicate groups shared with container templates (e.g. Media Management from sonarr)
+    $extraTemplate = $templatesDir . DIRECTORY_SEPARATOR . 'my-custom-app.xml';
+    file_put_contents($extraTemplate, "<?xml version=\"1.0\"?>\n<Container version=\"2\">\n  <Name>custom-app</Name>\n  <Config Name=\"Group\" Target=\"homepage.group\" Type=\"Label\">Downloads</Config>\n</Container>\n");
+
+    $combined = getCombinedGroupSuggestions([
+        'HOMEPAGE_CONTAINER_NAME'     => 'homepage',
+        'HOMEPAGE_SETTINGS_FILE_PATH' => $defaultPath,
+    ]);
+    assertTrue($combined['settings_found'], 'Combined suggestions reports settings_found=true');
+    assertEqual(count($combined['layout_groups']), 4, 'Combined suggestions includes 4 layout groups');
+    assertTrue(in_array('Downloads', $combined['template_groups'], true), 'template_groups includes template-only group Downloads');
+    assertFalse(in_array('Media Management', $combined['template_groups'], true), 'template_groups excludes Media Management already in settings.yaml');
+    assertEqual(array_count_values($combined['all_groups'])['Media Management'], 1, 'all_groups has no duplicates');
+
+    // 3. Explicit custom HOMEPAGE_SETTINGS_FILE_PATH overrides container mount
+    $explicitScan = scanHomepageLayoutGroups([
+        'HOMEPAGE_CONTAINER_NAME'     => 'homepage',
+        'HOMEPAGE_SETTINGS_FILE_PATH' => $overrideYaml,
+    ]);
+    assertTrue($explicitScan['success'], 'Explicit custom path succeeds');
+    assertEqual($explicitScan['path'], $overrideYaml, 'Explicit custom path overrides container mount');
+    assertEqual($explicitScan['groups'], ['OverrideGroup'], 'Reads groups from explicit custom path');
+
+    // 4. Missing explicit custom path fails closed without falling back
+    $missingScan = scanHomepageLayoutGroups([
+        'HOMEPAGE_CONTAINER_NAME'     => 'homepage',
+        'HOMEPAGE_SETTINGS_FILE_PATH' => $overrideDir . DIRECTORY_SEPARATOR . 'nonexistent.yaml',
+    ]);
+    assertFalse($missingScan['success'], 'Missing explicit custom file returns success=false');
+    assertFalse($missingScan['found'], 'Missing explicit custom file returns found=false');
+    assertEqual($missingScan['groups'], [], 'Missing explicit custom file returns empty groups');
+
+    // 5. Fallback via HOMEPAGE_SERVICES_FILE_PATH parent/sibling when no homepage template exists
+    @unlink($hpTemplate);
+    $svcFallback = resolveHomepageSettingsFilePath([
+        'HOMEPAGE_CONTAINER_NAME'     => 'nonexistent-hp-container',
+        'HOMEPAGE_SERVICES_FILE_PATH' => $hpConfigDir . DIRECTORY_SEPARATOR . 'services.yaml',
+        'HOMEPAGE_SETTINGS_FILE_PATH' => '',
+    ]);
+    assertEqual($svcFallback, $siblingYaml, 'Discovers settings.yaml in parent/sibling of HOMEPAGE_SERVICES_FILE_PATH');
+
+    @unlink($extraTemplate);
+    @unlink($mountYaml);
+    @unlink($siblingYaml);
+    @unlink($overrideYaml);
+    @rmdir($hpAppDir);
+    @rmdir($hpConfigDir);
+    @rmdir(dirname($hpConfigDir));
+    @rmdir($overrideDir);
+    return true;
+});

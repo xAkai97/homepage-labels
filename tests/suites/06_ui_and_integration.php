@@ -260,3 +260,80 @@ test('Secret fields render single reveal toggle without redundant inline mask ch
     return true;
 });
 
+test('Group combobox CSS/JS fixes and read-only settings.yaml scan integration', function() {
+    if (!function_exists('renderInteractiveFieldRow')) {
+        require_once dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/include/view_components.php';
+    }
+
+    $mainPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabels.page');
+    assertTrue(strpos($mainPage, 'button.homepage-combobox-toggle') !== false, 'Tag-qualified combobox toggle selector overrides Unraid button rules');
+    assertTrue(strpos($mainPage, 'min-width: 0 !important;') !== false, 'Combobox toggle resets Unraid button min-width');
+    assertTrue(strpos($mainPage, 'homepageFilterCombobox(true)') !== false, 'Combobox open/focus reveals all groups without hiding siblings');
+    assertTrue(strpos($mainPage, 'homepageScanSettingsGroups') !== false, 'Main page defines homepageScanSettingsGroups handler');
+    assertTrue(strpos($mainPage, 'getCombinedGroupSuggestions($settings)') !== false, 'Main page passes combined settings.yaml + template group suggestions');
+    assertTrue(preg_match('/\.homepage-section\s*\{[^}]*overflow:\s*visible;/s', $mainPage) === 1, 'Accordion section allows combobox dropdown overflow');
+
+    // Render group row with structured layout suggestions
+    $structuredSuggestions = [
+        'layout_groups' => [
+            ['name' => 'NAS', 'parent' => null, 'has_children' => false],
+            ['name' => 'Status', 'parent' => null, 'has_children' => true],
+            ['name' => 'Health', 'parent' => 'Status', 'has_children' => false],
+        ],
+        'template_groups' => ['Media'],
+        'all_groups'      => ['NAS', 'Status', 'Health', 'Media'],
+        'settings_path'   => '/mnt/user/appdata/homepage/settings.yaml',
+        'settings_found'  => true,
+    ];
+    $groupHtml = renderInteractiveFieldRow(
+        'homepage.group',
+        'Services',
+        ['label' => 'Group', 'type' => 'text', 'required' => true, 'mask' => false],
+        true,
+        true,
+        null,
+        'core',
+        $structuredSuggestions
+    );
+    assertTrue(strpos($groupHtml, 'id="homepage-group-input"') !== false, 'Group input rendered');
+    assertTrue(strpos($groupHtml, 'id="btn-scan-homepage-groups"') !== false, 'Read-only Scan button rendered next to Group input');
+    assertTrue(strpos($groupHtml, 'From settings.yaml') !== false, 'Combobox menu renders settings.yaml section');
+    assertTrue(strpos($groupHtml, 'in Status') !== false, 'Nested subgroup renders parent badge hint');
+    assertTrue(strpos($groupHtml, 'From Container Templates') !== false, 'Combobox menu renders container templates section');
+
+    // Settings page includes HOMEPAGE_SETTINGS_FILE_PATH
+    $settingsPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabelsSettings.page');
+    assertTrue(strpos($settingsPage, 'HOMEPAGE_SETTINGS_FILE_PATH') !== false, 'Settings page includes HOMEPAGE_SETTINGS_FILE_PATH input');
+
+    // apply_labels.php includes read-only scan_homepage_groups without taking user file paths
+    $applyScript = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/scripts/apply_labels.php');
+    assertTrue(strpos($applyScript, "case 'scan_homepage_groups':") !== false, 'apply_labels.php exposes scan_homepage_groups endpoint');
+    assertFalse(strpos($applyScript, 'scanHomepageLayoutGroups($settings, $_') !== false, 'scan_homepage_groups does not accept user-supplied file paths');
+    return true;
+});
+
+test('Dimmed field rows allow full-row click activation and clean deactivation', function() {
+    if (!function_exists('renderInteractiveFieldRow')) {
+        require_once dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/include/view_components.php';
+    }
+
+    $pingHtml = renderInteractiveFieldRow(
+        'homepage.ping',
+        '',
+        ['label' => 'Ping Target', 'type' => 'text', 'placeholder' => 'IP or hostname to ping', 'help' => 'Host or IP address for ICMP / TCP ping status monitoring.'],
+        false,
+        false,
+        null,
+        'health'
+    );
+    assertTrue(strpos($pingHtml, '<div class="homepage-field-input-col">') !== false, 'Input column does not block click propagation to field row');
+    assertFalse(strpos($pingHtml, '<div class="homepage-field-input-col" onclick="event.stopPropagation()">') !== false, 'Legacy stopPropagation removed from input column');
+
+    $mainPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabels.page');
+    assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--dimmed .homepage-btn--field-config') !== false, 'CSS hides Config button on dimmed rows');
+    assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--active .homepage-dimmed-hint') !== false, 'CSS hides Click to enable hint on active rows');
+    assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--dimmed input') !== false, 'CSS lets clicks pass through disabled inputs in dimmed rows');
+    assertTrue(strpos($mainPage, "justDeactivated") !== false, 'JS guards against immediate re-activation after clicking remove');
+    return true;
+});
+

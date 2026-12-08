@@ -1002,12 +1002,15 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     .homepage-combobox-wrap {
         position: relative;
         display: inline-block;
-        width: 25em;
-        max-width: 100%;
+        flex: 1 1 16em;
+        max-width: 34em;
+        min-width: 16em;
         vertical-align: middle;
     }
     .homepage-combobox-wrap input.homepage-combobox-input {
         width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
         height: 2.25em;
         padding: 0.4em 2.4em 0.4em 0.8em !important;
         box-sizing: border-box;
@@ -1015,27 +1018,43 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         background: rgba(120, 120, 120, 0.06) !important;
         border-radius: 0.4em !important;
         font-size: 0.98em !important;
+        cursor: text !important;
+        pointer-events: auto !important;
     }
+    button.homepage-combobox-toggle,
     .homepage-combobox-toggle {
-        position: absolute;
-        right: 0.15em;
-        top: 0.15em;
-        bottom: 0.15em;
-        width: 2.2em;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: rgba(120, 120, 120, 0.8);
-        font-size: 0.85em;
-        transition: color 0.15s ease;
-        padding: 0;
-        outline: none;
+        position: absolute !important;
+        right: 2px !important;
+        top: 2px !important;
+        bottom: 2px !important;
+        width: 2.2em !important;
+        min-width: 0 !important;
+        max-width: 2.2em !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        border-radius: 0 0.35em 0.35em 0 !important;
+        box-shadow: none !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        cursor: pointer !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        color: rgba(120, 120, 120, 0.85) !important;
+        font-size: 0.85em !important;
+        line-height: 1 !important;
+        transition: color 0.15s ease, background 0.15s ease !important;
+        outline: none !important;
+        z-index: 2 !important;
     }
+    button.homepage-combobox-toggle:hover,
     .homepage-combobox-toggle:hover {
-        color: #e65100;
+        color: #e65100 !important;
+        background: rgba(230, 81, 0, 0.08) !important;
     }
     .homepage-combobox-menu {
         display: none;
@@ -1043,7 +1062,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         top: calc(100% + 0.3em);
         left: 0;
         right: 0;
-        max-height: 15em;
+        max-height: 16em;
         overflow-y: auto;
         background: var(--hp-bg-elevated, #ffffff);
         border: 1px solid var(--hp-border, rgba(120, 120, 120, 0.35));
@@ -1053,12 +1072,26 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         margin: 0;
         padding: 0.4em 0;
     }
+    .homepage-combobox-section {
+        padding: 0.45em 1.1em 0.25em 1.1em;
+        font-size: 0.76em;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        opacity: 0.65;
+        border-bottom: 1px solid var(--hp-border, rgba(120, 120, 120, 0.15));
+        margin-top: 0.25em;
+        user-select: none;
+    }
+    .homepage-combobox-section:first-child {
+        margin-top: 0;
+    }
     .homepage-combobox-item {
-        padding: 0.6em 1.1em;
+        padding: 0.55em 1.1em;
         cursor: pointer;
         display: flex;
         align-items: center;
-        gap: 0.7em;
+        gap: 0.65em;
         font-size: 0.96em;
         color: #222222;
         transition: background 0.1s ease, color 0.1s ease;
@@ -1066,6 +1099,16 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     .homepage-combobox-item i {
         opacity: 0.65;
         font-size: 0.98em;
+        flex-shrink: 0;
+    }
+    .homepage-combobox-parent {
+        margin-left: auto;
+        font-size: 0.8em;
+        opacity: 0.68;
+        padding: 0.1em 0.5em;
+        border-radius: 0.8em;
+        background: rgba(120, 120, 120, 0.12);
+        white-space: nowrap;
     }
     .homepage-combobox-item:hover,
     .homepage-combobox-item.active {
@@ -1218,7 +1261,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         border-radius: 0.65em;
         margin-bottom: 1.35em;
         background: rgba(120, 120, 120, 0.04);
-        overflow: hidden;
+        overflow: visible;
         transition: border-color 0.15s ease;
         box-shadow: 0 0.1em 0.3em rgba(0,0,0,0.04);
     }
@@ -1231,9 +1274,13 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         justify-content: space-between;
         padding: 0.95em 1.35em;
         background: rgba(120, 120, 120, 0.08);
+        border-radius: 0.65em 0.65em 0 0;
         cursor: pointer;
         user-select: none;
         transition: background 0.15s ease;
+    }
+    .homepage-section[data-expanded="false"] .homepage-section-header {
+        border-radius: 0.65em;
     }
     .homepage-section-header:hover {
         background: rgba(120, 120, 120, 0.14);
@@ -1305,6 +1352,30 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     .homepage-field-row.homepage-field--dimmed:hover {
         opacity: 0.85;
         border-color: #e65100;
+    }
+    .homepage-field-row.homepage-field--dimmed input,
+    .homepage-field-row.homepage-field--dimmed select,
+    .homepage-field-row.homepage-field--dimmed .homepage-dimmed-hint {
+        pointer-events: none;
+    }
+    .homepage-field-row.homepage-field--dimmed .homepage-field-input-col,
+    .homepage-field-row.homepage-field--dimmed .homepage-field-input-wrap,
+    .homepage-field-row.homepage-field--dimmed .homepage-field-label-col {
+        cursor: pointer;
+    }
+    .homepage-field-row.homepage-field--dimmed .homepage-btn--field-config,
+    .homepage-field-row.homepage-field--dimmed .homepage-btn--remove-field,
+    .homepage-field-row.homepage-field--dimmed .homepage-btn--secret-toggle,
+    .homepage-field-row.homepage-field--dimmed .homepage-btn--test-conn,
+    .homepage-field-row.homepage-field--dimmed .homepage-test-status,
+    .homepage-btn--field-config[style*="display:none"],
+    .homepage-btn--field-config[style*="display: none"],
+    .homepage-btn--remove-field[style*="display:none"],
+    .homepage-btn--remove-field[style*="display: none"] {
+        display: none !important;
+    }
+    .homepage-field-row.homepage-field--active .homepage-dimmed-hint {
+        display: none !important;
     }
     .homepage-dimmed-hint {
         display: inline-flex;
@@ -2188,8 +2259,8 @@ if ($editContainer) {
         // Merge: existing labels take priority over suggestions
         $mergedLabels = array_merge($suggestedLabels, $existingLabels);
 
-        // Get group suggestions for autocomplete
-        $groupSuggestions = getExistingGroups();
+        // Get group suggestions for autocomplete (settings.yaml layout + existing template groups)
+        $groupSuggestions = getCombinedGroupSuggestions($settings);
 
         echo renderEditorForm($editContainer, $mergedLabels, $matchedPreset, $presets, $groupSuggestions, $containerMeta, $settings);
     }
@@ -2370,7 +2441,7 @@ if ($editContainer) {
     echo renderBulkActionBar($presets, loadUserTemplates());
     echo renderDashboardTable($containers);
     echo renderBatchProgressModal();
-    echo renderBulkGroupModal(getExistingGroups());
+    echo renderBulkGroupModal(getCombinedGroupSuggestions($settings));
 }
 ?>
 
@@ -3105,6 +3176,10 @@ function homepageToggleWidgetSection(checked) {
  */
 function homepageActivateField(rowElement, preventFocus) {
     var $row = $(rowElement);
+    var justDeactivated = $row.data('justDeactivated') || 0;
+    if (justDeactivated && (Date.now() - justDeactivated) < 100) {
+        return;
+    }
     if ($row.hasClass('homepage-field--active')) {
         return; // Already active
     }
@@ -3144,11 +3219,16 @@ function homepageActivateField(rowElement, preventFocus) {
 /**
  * Deactivate an active optional field (click red remove button).
  */
-function homepageDeactivateField(btnElement) {
+function homepageDeactivateField(btnElement, evt) {
+    var e = evt || window.event;
+    if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation();
+    }
     var $row = $(btnElement).closest('.homepage-field-row');
     if ($row.data('required') == 1) {
         return; // Required fields cannot be deactivated
     }
+    $row.data('justDeactivated', Date.now());
 
     // Clear input values (preserve Config drawer attributes such as Password Mask)
     $row.find('input[name^="labels["]').val('');
@@ -3797,6 +3877,9 @@ function homepageOpenDiffModal(diffData) {
 
             var oldHtml = d.old_val ? '<code class="homepage-diff-code">' + htmlspecialchars(d.old_val) + '</code>' : '<em style="opacity:0.5;">(none)</em>';
             var newHtml = d.new_val ? '<code class="homepage-diff-code">' + htmlspecialchars(d.new_val) + '</code>' : '<em style="opacity:0.5;">(removed)</em>';
+            if (d.attr_only) {
+                newHtml += '<br><small style="opacity:0.7;">(XML &lt;Config&gt; attributes updated)</small>';
+            }
 
             var tr = '<tr class="' + rowClass + '">' +
                 '<td><span class="homepage-diff-badge-status ' + badgeClass + '">' + badgeLabel + '</span> ' +
@@ -4936,6 +5019,8 @@ function homepageShowNotification(type, message) {
    GROUP COMBOBOX DROPDOWN (AUTOCOMPLETE)
    ========================================================================= */
 
+var homepageSuppressGroupFocusOpen = false;
+
 /**
  * Toggle or open the group combobox dropdown.
  */
@@ -4945,44 +5030,183 @@ function homepageToggleCombobox(e) {
     if ($menu.is(':visible')) {
         $menu.hide();
     } else {
-        homepageFilterCombobox();
+        homepageFilterCombobox(true);
         $menu.show();
     }
 }
 
 /**
- * Filter combobox items based on input value.
+ * Filter combobox items based on input value, or show all items when showAll=true.
  */
-function homepageFilterCombobox() {
-    var val = ($('#homepage-group-input').val() || '').toLowerCase().trim();
+function homepageFilterCombobox(showAll) {
+    var rawVal = $('#homepage-group-input').val() || '';
+    var val = rawVal.toLowerCase().trim();
     var $menu = $('#homepage-group-menu');
     var $items = $menu.find('.homepage-combobox-item');
     var visibleCount = 0;
 
+    $items.removeClass('active');
+
     $items.each(function() {
-        var itemVal = ($(this).data('value') || '').toString().toLowerCase();
-        if (!val || itemVal.indexOf(val) !== -1) {
-            $(this).show();
+        var itemRaw = ($(this).data('value') || '').toString();
+        var itemVal = itemRaw.toLowerCase();
+        var parentVal = ($(this).data('parent') || '').toString().toLowerCase();
+
+        if (showAll || !val || itemVal.indexOf(val) !== -1 || (parentVal && parentVal.indexOf(val) !== -1)) {
+            $(this).css('display', '');
+            if (val && itemVal === val) {
+                $(this).addClass('active');
+            }
             visibleCount++;
         } else {
-            $(this).hide();
+            $(this).css('display', 'none');
         }
+    });
+
+    $menu.find('.homepage-combobox-section').each(function() {
+        var hasVisibleChild = $(this).nextUntil('.homepage-combobox-section', '.homepage-combobox-item').filter(function() {
+            return $(this).css('display') !== 'none';
+        }).length > 0;
+        $(this).css('display', hasVisibleChild ? '' : 'none');
     });
 
     $menu.find('.homepage-combobox-empty').remove();
     if (visibleCount === 0 && val) {
-        var safeInput = $('<div>').text($('#homepage-group-input').val()).html();
+        var safeInput = $('<div>').text(rawVal).html();
         $menu.append('<div class="homepage-combobox-empty">Type to use <strong>"' + safeInput + '"</strong> as new group</div>');
     }
+}
+
+/**
+ * Rebuild the group combobox menu items from scanned settings.yaml and template groups.
+ */
+function homepageRenderGroupMenuItems(layoutItems, templateGroups) {
+    var $menu = $('#homepage-group-menu');
+    if (!$menu.length) return;
+    $menu.empty();
+
+    if (layoutItems && layoutItems.length) {
+        $menu.append($('<div class="homepage-combobox-section" data-source="settings"></div>').text('From settings.yaml'));
+        $.each(layoutItems, function(idx, item) {
+            var name = (item && item.name) ? String(item.name) : '';
+            if (!name) return;
+            var parent = (item && item.parent) ? String(item.parent) : '';
+            var $div = $('<div class="homepage-combobox-item"></div>').attr('data-value', name);
+            if (parent) {
+                $div.attr('data-parent', parent);
+            }
+            $div.append('<i class="fa fa-folder-o"></i> ');
+            $div.append($('<span></span>').text(name));
+            if (parent) {
+                $div.append($('<span class="homepage-combobox-parent"></span>').text('in ' + parent));
+            }
+            $menu.append($div);
+        });
+    }
+
+    if (templateGroups && templateGroups.length) {
+        $menu.append($('<div class="homepage-combobox-section" data-source="templates"></div>').text('From Container Templates'));
+        $.each(templateGroups, function(idx, grp) {
+            var name = grp ? String(grp) : '';
+            if (!name) return;
+            var $div = $('<div class="homepage-combobox-item"></div>').attr('data-value', name);
+            $div.append('<i class="fa fa-folder-o"></i> ');
+            $div.append($('<span></span>').text(name));
+            $menu.append($div);
+        });
+    }
+}
+
+/**
+ * Scan Homepage settings.yaml (read-only) for layout groups and refresh the group combobox.
+ */
+function homepageScanSettingsGroups(btnElement) {
+    var $btn = $(btnElement);
+    var origHtml = $btn.html();
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Scanning...');
+
+    $.getJSON('/plugins/homepage-labels/scripts/apply_labels.php', { action: 'scan_homepage_groups' })
+        .done(function(resp) {
+            $btn.prop('disabled', false).html(origHtml);
+            if (resp && resp.success) {
+                var layoutItems = resp.group_items || [];
+                var tplGroups = resp.template_groups || [];
+                homepageRenderGroupMenuItems(layoutItems, tplGroups);
+                homepageFilterCombobox(true);
+                $('#homepage-group-menu').show();
+                var count = (resp.groups || []).length;
+                if (count > 0) {
+                    homepageShowNotification('success', 'Found ' + count + ' group(s) in ' + (resp.path || 'settings.yaml') + '.');
+                } else {
+                    homepageShowNotification('warning', 'settings.yaml was read (' + (resp.path || '') + '), but no groups were found in its layout section.');
+                }
+            } else {
+                var errMsg = (resp && resp.error) ? resp.error : 'Could not locate Homepage settings.yaml. Set its path in Global Settings.';
+                homepageShowNotification('warning', errMsg);
+            }
+        })
+        .fail(function() {
+            $btn.prop('disabled', false).html(origHtml);
+            homepageShowNotification('error', 'Failed to scan Homepage settings.yaml.');
+        });
+}
+
+/**
+ * Scan Homepage settings.yaml (read-only) and refresh the Bulk Assign Group modal dropdown.
+ */
+function homepageScanBulkGroups(btnElement) {
+    var $btn = $(btnElement);
+    var $status = $('#homepage-bulk-scan-status');
+    var origHtml = $btn.html();
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Scanning...');
+    $status.hide();
+
+    $.getJSON('/plugins/homepage-labels/scripts/apply_labels.php', { action: 'scan_homepage_groups' })
+        .done(function(resp) {
+            $btn.prop('disabled', false).html(origHtml);
+            var $select = $('#homepage-bulk-group-select');
+            if (resp && resp.success) {
+                $select.empty();
+                $select.append('<option value="">-- Or enter a new group name below --</option>');
+                var layoutItems = resp.group_items || [];
+                var tplGroups = resp.template_groups || [];
+                if (layoutItems.length) {
+                    var $og1 = $('<optgroup label="From Homepage settings.yaml"></optgroup>');
+                    $.each(layoutItems, function(idx, item) {
+                        if (!item || !item.name) return;
+                        var label = item.parent ? (item.name + ' (in ' + item.parent + ')') : item.name;
+                        $og1.append($('<option></option>').attr('value', item.name).text(label));
+                    });
+                    $select.append($og1);
+                }
+                if (tplGroups.length) {
+                    var $og2 = $('<optgroup label="From Container Templates"></optgroup>');
+                    $.each(tplGroups, function(idx, grp) {
+                        if (!grp) return;
+                        $og2.append($('<option></option>').attr('value', grp).text(grp));
+                    });
+                    $select.append($og2);
+                }
+                $status.css('color', '#4caf50').text('Found ' + (resp.groups || []).length + ' group(s) in ' + (resp.path || 'settings.yaml') + '.').show();
+            } else {
+                $status.css('color', '#e67e22').text((resp && resp.error) ? resp.error : 'Homepage settings.yaml not found.').show();
+            }
+        })
+        .fail(function() {
+            $btn.prop('disabled', false).html(origHtml);
+            $status.css('color', '#e53935').text('Failed to scan Homepage settings.yaml.').show();
+        });
 }
 
 /**
  * Select a group from the combobox.
  */
 function homepageSelectGroup(val) {
+    homepageSuppressGroupFocusOpen = true;
     $('#homepage-group-input').val(val);
     $('#homepage-group-menu').hide();
     $('#homepage-group-input').focus();
+    setTimeout(function() { homepageSuppressGroupFocusOpen = false; }, 0);
     homepageOnFieldChange();
 }
 
@@ -4997,6 +5221,7 @@ $(document).on('click', '.homepage-combobox-item', function(e) {
 
 $(document).on('click', '.homepage-quickfill-chip', function(e) {
     e.preventDefault();
+    e.stopPropagation();
     var inputId = $(this).data('input-id');
     var url = $(this).data('url');
     if (inputId && url !== undefined) {
@@ -5021,12 +5246,15 @@ $(document).on('click', function(e) {
 });
 
 $(document).on('focus', '#homepage-group-input', function() {
-    homepageFilterCombobox();
+    if (homepageSuppressGroupFocusOpen) {
+        return;
+    }
+    homepageFilterCombobox(true);
     $('#homepage-group-menu').show();
 });
 
 $(document).on('input', '#homepage-group-input', function() {
-    homepageFilterCombobox();
+    homepageFilterCombobox(false);
     $('#homepage-group-menu').show();
     homepageOnFieldChange();
 });
@@ -5035,8 +5263,8 @@ $(document).on('keydown', '#homepage-group-input', function(e) {
     var $menu = $('#homepage-group-menu');
     if (!$menu.is(':visible')) {
         if (e.key === 'ArrowDown') {
+            homepageFilterCombobox(true);
             $menu.show();
-            homepageFilterCombobox();
             e.preventDefault();
         }
         return;
