@@ -171,6 +171,11 @@ $fontScale = $settings['UI_FONT_SCALE'] ?? '100';
         font-family: inherit !important;
         color: inherit;
     }
+    .homepage-root select option,
+    .homepage-root select optgroup {
+        background-color: var(--background-color, #ffffff);
+        color: var(--text-color, inherit);
+    }
     .homepage-root.homepage-scale-100 {
         --homepage-scale: 1.0;
         font-size: 100%;

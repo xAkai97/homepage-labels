@@ -272,6 +272,21 @@ test('Group combobox CSS/JS fixes and read-only settings.yaml scan integration',
     assertTrue(strpos($mainPage, 'homepageScanSettingsGroups') !== false, 'Main page defines homepageScanSettingsGroups handler');
     assertTrue(strpos($mainPage, 'getCombinedGroupSuggestions($settings)') !== false, 'Main page passes combined settings.yaml + template group suggestions');
     assertTrue(preg_match('/\.homepage-section\s*\{[^}]*overflow:\s*visible;/s', $mainPage) === 1, 'Accordion section allows combobox dropdown overflow');
+    assertTrue(preg_match('/\.homepage-combobox-menu\s*\{[^}]*color:\s*var\(--text-color,\s*inherit\);/s', $mainPage) === 1, 'Combobox menu inherits theme text color across White and Black themes');
+    assertFalse(strpos($mainPage, 'color: #e0e0e0 !important;') !== false, 'Combobox items do not hardcode dark-mode-only color override');
+    assertFalse(strpos($mainPage, 'color: #222222;') !== false, 'Combobox items do not hardcode light-mode-only color override');
+    assertTrue(strpos($mainPage, '.homepage-root select option') !== false, 'Main page styles native select options for White and Black themes');
+    assertFalse(strpos($mainPage, 'html.black select.homepage-template-select') !== false, 'Template select removes conflicting dark-mode-only override');
+    assertFalse(strpos($mainPage, 'html.black input.custom-key') !== false, 'Custom key inputs remove conflicting dark-mode-only override');
+
+    // Settings page includes HOMEPAGE_SETTINGS_FILE_PATH and theme-adaptive select option styling
+    $settingsPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabelsSettings.page');
+    assertTrue(strpos($settingsPage, 'HOMEPAGE_SETTINGS_FILE_PATH') !== false, 'Settings page includes HOMEPAGE_SETTINGS_FILE_PATH input');
+    assertTrue(strpos($settingsPage, '.homepage-root select option') !== false, 'Settings page styles native select options for White and Black themes');
+
+    // Batch log uses dark terminal surface matching #e0e0e0 log lines
+    $batchModalHtml = renderBatchProgressModal();
+    assertTrue(strpos($batchModalHtml, 'id="homepage-batch-log" style="background:#1e1e1e;color:#e0e0e0;') !== false, 'Batch progress log pairs dark terminal surface with light text across all themes');
 
     // Render group row with structured layout suggestions
     $structuredSuggestions = [
@@ -300,10 +315,6 @@ test('Group combobox CSS/JS fixes and read-only settings.yaml scan integration',
     assertTrue(strpos($groupHtml, 'From settings.yaml') !== false, 'Combobox menu renders settings.yaml section');
     assertTrue(strpos($groupHtml, 'in Status') !== false, 'Nested subgroup renders parent badge hint');
     assertTrue(strpos($groupHtml, 'From Container Templates') !== false, 'Combobox menu renders container templates section');
-
-    // Settings page includes HOMEPAGE_SETTINGS_FILE_PATH
-    $settingsPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabelsSettings.page');
-    assertTrue(strpos($settingsPage, 'HOMEPAGE_SETTINGS_FILE_PATH') !== false, 'Settings page includes HOMEPAGE_SETTINGS_FILE_PATH input');
 
     // apply_labels.php includes read-only scan_homepage_groups without taking user file paths
     $applyScript = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/scripts/apply_labels.php');

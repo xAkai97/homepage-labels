@@ -77,7 +77,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         --hp-bg-surface: var(--background-color, var(--bg-level-1, #ffffff));
         --hp-bg-elevated: var(--background-color, var(--bg-level-2, #f8f8f8));
         --hp-border: var(--line-color, rgba(120, 120, 120, 0.28));
-        --hp-text-muted: rgba(120, 120, 120, 0.85);
+        --hp-text-muted: var(--text-color, inherit);
         font-family: inherit;
         font-size: 100%;
         line-height: inherit;
@@ -90,7 +90,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         --hp-bg-surface: var(--background-color, #1e1e1e);
         --hp-bg-elevated: var(--background-color, #242424);
         --hp-border: var(--line-color, rgba(255, 255, 255, 0.16));
-        --hp-text-muted: rgba(200, 200, 200, 0.78);
+        --hp-text-muted: var(--text-color, inherit);
     }
     .homepage-root input,
     .homepage-root select,
@@ -98,6 +98,11 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     .homepage-root textarea {
         font-family: inherit !important;
         color: inherit;
+    }
+    .homepage-root select option,
+    .homepage-root select optgroup {
+        background-color: var(--hp-bg-elevated, var(--background-color, #ffffff));
+        color: var(--text-color, inherit);
     }
     /* Neutralize Unraid Dynamix global button[type=button] margin: 10px 12px 10px 0 */
     .homepage-root button,
@@ -694,7 +699,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     }
     .homepage-pill--active {
         background: rgba(46, 125, 50, 0.15);
-        color: #4caf50;
+        color: #27ae60;
         border: 1px solid rgba(76, 175, 80, 0.35);
         font-weight: 600;
     }
@@ -706,23 +711,24 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     }
     .homepage-pill--inactive {
         background: rgba(120, 120, 120, 0.1);
-        color: #9e9e9e;
-        border: 1px solid rgba(120, 120, 120, 0.2);
+        color: inherit;
+        opacity: 0.72;
+        border: 1px solid rgba(120, 120, 120, 0.25);
     }
     .homepage-pill--widget {
         background: rgba(30, 136, 229, 0.15);
-        color: #42a5f5;
+        color: #1e88e5;
         border: 1px solid rgba(33, 150, 243, 0.35);
         font-weight: 600;
     }
     .homepage-pill--group {
-        background: rgba(255, 152, 0, 0.12);
-        color: #ff9800;
-        border: 1px solid rgba(255, 152, 0, 0.25);
+        background: rgba(230, 81, 0, 0.12);
+        color: #e65100;
+        border: 1px solid rgba(230, 81, 0, 0.28);
     }
     .homepage-pill--icon {
         background: rgba(156, 39, 176, 0.12);
-        color: #ba68c8;
+        color: #ab47bc;
         border: 1px solid rgba(156, 39, 176, 0.25);
         max-width: 22em;
         overflow: hidden;
@@ -1065,6 +1071,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         max-height: 16em;
         overflow-y: auto;
         background: var(--hp-bg-elevated, #ffffff);
+        color: var(--text-color, inherit);
         border: 1px solid var(--hp-border, rgba(120, 120, 120, 0.35));
         border-radius: 0.55em;
         box-shadow: 0 0.4em 1.2em rgba(0,0,0,0.14);
@@ -1078,7 +1085,8 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        opacity: 0.65;
+        color: inherit;
+        opacity: 0.72;
         border-bottom: 1px solid var(--hp-border, rgba(120, 120, 120, 0.15));
         margin-top: 0.25em;
         user-select: none;
@@ -1093,80 +1101,56 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         align-items: center;
         gap: 0.65em;
         font-size: 0.96em;
-        color: #222222;
+        color: inherit;
         transition: background 0.1s ease, color 0.1s ease;
     }
     .homepage-combobox-item i {
-        opacity: 0.65;
+        color: inherit;
+        opacity: 0.72;
         font-size: 0.98em;
         flex-shrink: 0;
     }
     .homepage-combobox-parent {
         margin-left: auto;
         font-size: 0.8em;
-        opacity: 0.68;
+        color: inherit;
+        opacity: 0.78;
         padding: 0.1em 0.5em;
         border-radius: 0.8em;
-        background: rgba(120, 120, 120, 0.12);
+        background: rgba(120, 120, 120, 0.16);
         white-space: nowrap;
     }
     .homepage-combobox-item:hover,
     .homepage-combobox-item.active {
-        background: rgba(230, 81, 0, 0.12);
+        background: rgba(230, 81, 0, 0.14);
         color: #e65100;
-        font-weight: 500;
+        font-weight: 600;
     }
     .homepage-combobox-item:hover i,
     .homepage-combobox-item.active i {
         opacity: 1;
         color: #e65100;
     }
+    .homepage-combobox-item:hover .homepage-combobox-parent,
+    .homepage-combobox-item.active .homepage-combobox-parent {
+        color: #e65100;
+        opacity: 0.9;
+    }
     .homepage-combobox-empty {
         padding: 0.7em 1.1em;
         font-size: 0.88em;
-        opacity: 0.65;
+        color: inherit;
+        opacity: 0.72;
         font-style: italic;
     }
 
     /* --- Dark & Custom Theme Overrides --- */
-    html.black input.custom-key,
-    html.black input.custom-val,
-    body.dark input.custom-key,
-    body.dark input.custom-val,
-    html.dark input.custom-key,
-    html.dark input.custom-val {
-        background: #242424 !important;
-        color: #eeeeee !important;
-        border-color: #444444 !important;
-    }
     html.black .homepage-combobox-menu,
     body.dark .homepage-combobox-menu,
     html.dark .homepage-combobox-menu {
         background: var(--hp-bg-elevated, #242424) !important;
         border-color: var(--hp-border, #444444) !important;
         box-shadow: 0 0.4em 1.2em rgba(0,0,0,0.55) !important;
-    }
-    html.black .homepage-combobox-item,
-    body.dark .homepage-combobox-item,
-    html.dark .homepage-combobox-item {
-        color: #e0e0e0 !important;
-    }
-    html.black .homepage-combobox-item:hover,
-    html.black .homepage-combobox-item.active,
-    body.dark .homepage-combobox-item:hover,
-    body.dark .homepage-combobox-item.active,
-    html.dark .homepage-combobox-item:hover,
-    html.dark .homepage-combobox-item.active {
-        background: rgba(230, 81, 0, 0.25) !important;
-        color: #ff9800 !important;
-    }
-    html.black .homepage-combobox-item:hover i,
-    html.black .homepage-combobox-item.active i,
-    body.dark .homepage-combobox-item:hover i,
-    body.dark .homepage-combobox-item.active i,
-    html.dark .homepage-combobox-item:hover i,
-    html.dark .homepage-combobox-item.active i {
-        color: #ff9800 !important;
     }
 
     /* --- Custom Rows --- */
@@ -1403,7 +1387,8 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         align-items: center;
         gap: 4px;
         font-size: 11px;
-        color: var(--hp-text-muted, #888);
+        color: var(--hp-text-muted, inherit);
+        opacity: 0.8;
         background: rgba(120, 120, 120, 0.1);
         padding: 2px 8px;
         border-radius: 12px;
@@ -1413,12 +1398,14 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     }
     .homepage-field-row.homepage-field--dimmed:hover .homepage-dimmed-hint {
         color: var(--hp-primary, #e65100);
+        opacity: 1;
         background: rgba(230, 81, 0, 0.12);
     }
     .homepage-key-hint {
         margin-top: 6px;
         font-size: 11.5px;
-        color: var(--hp-text-muted, #999);
+        color: var(--hp-text-muted, inherit);
+        opacity: 0.85;
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -1561,7 +1548,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         padding: 0.4em 0.65em !important;
         border-radius: 0.35em !important;
         border: 1px solid rgba(120, 120, 120, 0.3) !important;
-        background: var(--bg-level-1, inherit) !important;
+        background: var(--hp-bg-surface) !important;
         color: inherit !important;
         width: 100% !important;
         box-sizing: border-box !important;
@@ -1675,14 +1662,6 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     select.homepage-template-select:focus {
         border-color: #e65100 !important;
         outline: none;
-    }
-
-    html.black select.homepage-template-select,
-    body.dark select.homepage-template-select,
-    html.dark select.homepage-template-select {
-        background: #242424 !important;
-        color: #eeeeee !important;
-        border-color: #444444 !important;
     }
 
     /* --- Subsection Titles --- */
@@ -1973,9 +1952,9 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         vertical-align: middle;
     }
     .homepage-btn--test-conn {
-        background: rgba(255, 152, 0, 0.15) !important;
-        border: 1px solid #ff9800 !important;
-        color: #ff9800 !important;
+        background: rgba(230, 81, 0, 0.12) !important;
+        border: 1px solid rgba(230, 81, 0, 0.55) !important;
+        color: #e65100 !important;
         height: 2.25em !important;
         padding: 0 0.75em !important;
         box-sizing: border-box !important;
@@ -1990,7 +1969,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         transition: all 0.15s ease;
     }
     .homepage-btn--test-conn:hover {
-        background: rgba(255, 152, 0, 0.28) !important;
+        background: rgba(230, 81, 0, 0.22) !important;
     }
     .homepage-test-status {
         display: inline-flex;
@@ -2073,7 +2052,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         overflow-y: auto;
         border: 1px solid var(--line-color, rgba(120, 120, 120, 0.25));
         border-radius: 0.45em;
-        background: rgba(0, 0, 0, 0.1);
+        background: rgba(120, 120, 120, 0.04);
     }
     .homepage-diff-table {
         width: 100%;

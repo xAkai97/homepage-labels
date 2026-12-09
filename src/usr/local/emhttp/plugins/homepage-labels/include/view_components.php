@@ -1115,7 +1115,7 @@ function renderBatchProgressModal() {
             </div>
 
             <!-- Activity Log -->
-            <div id="homepage-batch-log" style="background:rgba(0,0,0,0.25);border:1px solid var(--line-color,rgba(120,120,120,0.2));border-radius:0.4em;padding:0.75em 1em;max-height:14em;overflow-y:auto;font-family:Consolas,monospace;font-size:0.88em;line-height:1.6;">
+            <div id="homepage-batch-log" style="background:#1e1e1e;color:#e0e0e0;border:1px solid var(--line-color,rgba(120,120,120,0.2));border-radius:0.4em;padding:0.75em 1em;max-height:14em;overflow-y:auto;font-family:Consolas,monospace;font-size:0.88em;line-height:1.6;">
             </div>
         </div>
 
