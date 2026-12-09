@@ -1733,14 +1733,172 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         border-radius: 0 0 6px 6px;
         box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.12);
         flex-wrap: wrap;
+        overflow: visible;
     }
-    .homepage-actions-bar input[type="button"],
-    .homepage-actions-bar button {
+    .homepage-actions-bar > input[type="button"],
+    .homepage-actions-bar > button {
         padding: 0.6em 1.5em !important;
         font-size: 0.96em !important;
         border-radius: 0.4em !important;
         cursor: pointer !important;
         font-weight: 600 !important;
+    }
+    .homepage-split-btn-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: stretch;
+        vertical-align: middle;
+    }
+    button.homepage-btn-apply.homepage-split-main {
+        background: #e65100 !important;
+        color: #ffffff !important;
+        border: 1px solid #bf360c !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.28) !important;
+        border-radius: 0.4em 0 0 0.4em !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+        padding: 0.6em 1.25em !important;
+        font-size: 0.96em !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        cursor: pointer !important;
+        box-shadow: none !important;
+    }
+    button.homepage-btn-apply.homepage-split-toggle {
+        background: #e65100 !important;
+        color: #ffffff !important;
+        border: 1px solid #bf360c !important;
+        border-left: none !important;
+        border-radius: 0 0.4em 0.4em 0 !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+        padding: 0.6em 0.78em !important;
+        font-size: 0.96em !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        box-shadow: none !important;
+    }
+    button.homepage-btn-apply.homepage-split-main:hover,
+    button.homepage-btn-apply.homepage-split-main:focus-visible,
+    button.homepage-btn-apply.homepage-split-toggle:hover,
+    button.homepage-btn-apply.homepage-split-toggle:focus-visible {
+        background: #f4511e !important;
+        color: #ffffff !important;
+    }
+    button.homepage-btn-apply.homepage-split-main:disabled,
+    button.homepage-btn-apply.homepage-split-toggle:disabled {
+        opacity: 0.6 !important;
+        cursor: not-allowed !important;
+    }
+    .homepage-split-menu {
+        display: none;
+        position: absolute;
+        bottom: calc(100% + 6px);
+        right: 0;
+        min-width: 24em;
+        max-width: 30em;
+        background: var(--hp-bg-elevated, var(--background-color, #ffffff));
+        color: var(--text-color, inherit);
+        border: 1px solid var(--hp-border);
+        border-radius: 0.5em;
+        box-shadow: 0 -0.35em 1.4em rgba(0, 0, 0, 0.22);
+        z-index: 1060;
+        padding: 0.35em;
+        text-align: left;
+    }
+    button.homepage-split-menu-item {
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        color: inherit !important;
+        border: none !important;
+        text-align: left !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        font-weight: 500 !important;
+        font-size: 0.92em !important;
+        line-height: 1.35 !important;
+        padding: 0.65em 0.8em !important;
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 0.65em !important;
+        border-radius: 0.38em !important;
+        cursor: pointer !important;
+        box-shadow: none !important;
+    }
+    button.homepage-split-menu-item:hover,
+    button.homepage-split-menu-item:focus-visible {
+        background: var(--hp-bg-hover, rgba(230, 81, 0, 0.12)) !important;
+        color: inherit !important;
+    }
+    button.homepage-split-menu-item.homepage-split-menu-item--active {
+        background: rgba(230, 81, 0, 0.08) !important;
+    }
+    button.homepage-split-menu-item:disabled,
+    button.homepage-split-menu-item.homepage-split-menu-item--disabled {
+        opacity: 0.48 !important;
+        cursor: not-allowed !important;
+        background: transparent !important;
+    }
+    .homepage-split-menu-icon {
+        color: #e65100;
+        margin-top: 0.15em;
+        flex-shrink: 0;
+        width: 1.1em;
+        text-align: center;
+    }
+    .homepage-split-menu-body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2em;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .homepage-split-menu-title {
+        display: flex;
+        align-items: center;
+        gap: 0.45em;
+        flex-wrap: wrap;
+        font-weight: 600;
+        color: inherit;
+    }
+    .homepage-split-menu-badge {
+        display: inline-block;
+        padding: 0.1em 0.45em;
+        border-radius: 0.3em;
+        background: #e65100;
+        color: #ffffff;
+        font-size: 0.78em;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    .homepage-split-menu-desc {
+        font-size: 0.86em;
+        opacity: 0.78;
+        color: inherit;
+        white-space: normal;
+    }
+    .homepage-split-menu-check {
+        margin-left: auto;
+        margin-top: 0.15em;
+        color: #e65100;
+        opacity: 0;
+        flex-shrink: 0;
+    }
+    .homepage-split-menu-item--active .homepage-split-menu-check {
+        opacity: 1;
+    }
+    .homepage-split-menu-divider {
+        height: 1px;
+        margin: 0.3em 0.4em;
+        background: var(--hp-border);
     }
 
     /* --- Icon Browser Modal --- */
@@ -2469,7 +2627,21 @@ $(function() {
         if (!$(e.target).closest('.homepage-dropdown-wrap').length) {
             $('.homepage-dropdown-menu').hide();
         }
+        if (!$(e.target).closest('.homepage-split-btn-wrap').length) {
+            homepageCloseSaveMenu();
+        }
     });
+
+    $(document).on('keydown', function(e) {
+        if ((e.key === 'Escape' || e.keyCode === 27) && $('#homepage-save-apply-menu').is(':visible')) {
+            homepageCloseSaveMenu();
+            e.stopPropagation();
+        }
+    });
+
+    if ($('#btn-save-apply').length) {
+        homepageUpdatePrimaryApplyButton(homepageGetPreferredApplyMode());
+    }
 
     // Initialize tablesorter on dashboard table
     if ($('#homepage-labels-dashboard').length) {
@@ -3764,6 +3936,140 @@ function homepageValidateForm(isApply) {
 }
 
 /**
+ * Read button text/value uniformly across <input> and <button> elements.
+ */
+function homepageGetBtnLabel($el) {
+    if (!$el || !$el.length) return '';
+    return $el.is('input') ? $el.val() : $el.text();
+}
+
+/**
+ * Set button text/value uniformly across <input> and <button> elements.
+ */
+function homepageSetBtnLabel($el, label) {
+    if (!$el || !$el.length) return;
+    if ($el.is('input')) {
+        $el.val(label);
+    } else {
+        $el.text(label);
+    }
+}
+
+/**
+ * Resolve preferred Save & Apply mode (remembers choice in embed mode).
+ */
+function homepageGetPreferredApplyMode() {
+    if (!isEmbedMode) {
+        return 'recreate';
+    }
+    try {
+        var saved = localStorage.getItem('homepage_embed_apply_mode');
+        if (saved === 'native' || saved === 'recreate') {
+            return saved;
+        }
+    } catch (e) {}
+    return 'native';
+}
+
+/**
+ * Sync split primary button label and active menu item highlight.
+ */
+function homepageUpdatePrimaryApplyButton(mode) {
+    var effectiveMode = (isEmbedMode && mode === 'native') ? 'native' : 'recreate';
+    var $btn = $('#btn-save-apply');
+    if ($btn.length) {
+        var label = (effectiveMode === 'native')
+            ? 'Save & Apply (Unraid Form)'
+            : 'Save & Apply (Recreate Container)';
+        homepageSetBtnLabel($btn, label);
+        $btn.attr('data-apply-mode', effectiveMode);
+    }
+    $('#homepage-save-apply-menu .homepage-split-menu-item').removeClass('homepage-split-menu-item--active');
+    $('#homepage-save-apply-menu .homepage-split-menu-item[data-apply-mode="' + effectiveMode + '"]').addClass('homepage-split-menu-item--active');
+}
+
+/**
+ * Close the Save & Apply upward drop-up menu.
+ */
+function homepageCloseSaveMenu() {
+    var $menu = $('#homepage-save-apply-menu');
+    if ($menu.length && $menu.is(':visible')) {
+        $menu.hide();
+    }
+    $('#btn-save-apply-toggle').attr('aria-expanded', 'false');
+}
+
+/**
+ * Toggle the Save & Apply upward drop-up menu.
+ */
+function homepageToggleSaveMenu(event) {
+    if (event) {
+        event.stopPropagation();
+    }
+    var $menu = $('#homepage-save-apply-menu');
+    var $toggle = $('#btn-save-apply-toggle');
+    if (!$menu.length) return;
+    var isOpen = $menu.is(':visible');
+    if (isOpen) {
+        homepageCloseSaveMenu();
+    } else {
+        $menu.show();
+        $toggle.attr('aria-expanded', 'true');
+    }
+}
+
+/**
+ * Execute the primary Save & Apply button action based on preferred mode.
+ */
+function homepageRunPrimaryApply() {
+    homepageCloseSaveMenu();
+    if (isEmbedMode && homepageGetPreferredApplyMode() === 'native') {
+        homepageSaveAndNativeApply();
+    } else {
+        homepageSaveLabels(true);
+    }
+}
+
+/**
+ * Handle choosing an action from the Save & Apply split drop-up menu.
+ */
+function homepageSelectApplyAction(mode) {
+    homepageCloseSaveMenu();
+    if (mode === 'native' && !isEmbedMode) {
+        return;
+    }
+    if (mode === 'xml') {
+        homepageSaveLabels(false);
+        return;
+    }
+    if (mode === 'native' && isEmbedMode) {
+        try {
+            localStorage.setItem('homepage_embed_apply_mode', 'native');
+        } catch (e) {}
+        homepageUpdatePrimaryApplyButton('native');
+        homepageSaveAndNativeApply();
+        return;
+    }
+    if (isEmbedMode) {
+        try {
+            localStorage.setItem('homepage_embed_apply_mode', 'recreate');
+        } catch (e) {}
+    }
+    homepageUpdatePrimaryApplyButton('recreate');
+    homepageSaveLabels(true);
+}
+
+/**
+ * Save XML without dockerupdate and trigger Unraid's native Edit form Apply button.
+ */
+function homepageSaveAndNativeApply() {
+    if (!homepageValidateForm(true)) {
+        return;
+    }
+    homepageExecuteSaveLabels(false, { triggerNativeApply: true });
+}
+
+/**
  * Save labels with Pre-Save Diff inspection when recreate is requested.
  */
 function homepageSaveLabels(recreate) {
@@ -3825,11 +4131,16 @@ function homepageSaveLabels(recreate) {
     });
 
     var $btnApply = $('#btn-save-apply');
-    var origVal = $btnApply.val();
-    $btnApply.val('Checking diff...').prop('disabled', true);
+    var $btnToggle = $('#btn-save-apply-toggle');
+    var origVal = homepageGetBtnLabel($btnApply);
+    homepageSetBtnLabel($btnApply, 'Checking diff...');
+    $btnApply.prop('disabled', true);
+    $btnToggle.prop('disabled', true);
 
     $.post('/plugins/homepage-labels/scripts/apply_labels.php', data, function(resp) {
-        $btnApply.val(origVal).prop('disabled', false);
+        homepageSetBtnLabel($btnApply, origVal);
+        $btnApply.prop('disabled', false);
+        $btnToggle.prop('disabled', false);
 
         if (!resp || !resp.success) {
             // Fallback directly to save if diff check fails
@@ -3844,7 +4155,9 @@ function homepageSaveLabels(recreate) {
 
         homepageOpenDiffModal(resp);
     }, 'json').fail(function() {
-        $btnApply.val(origVal).prop('disabled', false);
+        homepageSetBtnLabel($btnApply, origVal);
+        $btnApply.prop('disabled', false);
+        $btnToggle.prop('disabled', false);
         homepageExecuteSaveLabels(true);
     });
 }
@@ -3985,7 +4298,8 @@ function homepageCollectActiveLabelsMap() {
 /**
  * Execute actual label persistence to XML and optional Docker container recreation.
  */
-function homepageExecuteSaveLabels(recreate) {
+function homepageExecuteSaveLabels(recreate, options) {
+    var triggerNativeApply = !!(options && options.triggerNativeApply && isEmbedMode);
     var $form = $('#homepage-editor-form');
     var data = $form.serialize();
     data += '&action=save';
@@ -4024,10 +4338,14 @@ function homepageExecuteSaveLabels(recreate) {
         }
     });
 
-    $('.homepage-actions-bar input, .homepage-actions button').prop('disabled', true);
+    var $activeBtn = $('#btn-save-apply');
+    var origBtnVal = homepageGetBtnLabel($activeBtn);
+    homepageSetBtnLabel($activeBtn, triggerNativeApply ? 'Saving & Applying...' : (recreate ? 'Saving & Recreating...' : 'Saving XML...'));
+    $('.homepage-actions-bar input, .homepage-actions-bar button:not(.homepage-split-menu-item--disabled)').prop('disabled', true);
 
     $.post('/plugins/homepage-labels/scripts/apply_labels.php', data, function(resp) {
-        $('.homepage-actions-bar input, .homepage-actions button').prop('disabled', false);
+        $('.homepage-actions-bar input, .homepage-actions-bar button:not(.homepage-split-menu-item--disabled)').prop('disabled', false);
+        if (origBtnVal) homepageSetBtnLabel($activeBtn, origBtnVal);
 
         if (resp.success) {
             homepageFormDirty = false;
@@ -4056,32 +4374,37 @@ function homepageExecuteSaveLabels(recreate) {
             }
 
             if (isEmbedMode && window.parent && window.parent !== window) {
+                var shouldTriggerNative = triggerNativeApply && resp.changed !== false;
                 window.parent.postMessage({
                     type: 'homepage_labels_saved',
                     container: $('#homepage-container-name').val() || $('input[name="container"]').val() || '',
                     recreated: !!(recreate && resp.recreated),
+                    triggerNativeApply: shouldTriggerNative,
                     changed: resp.changed !== false,
                     added: resp.added || 0,
                     modified: resp.modified || 0,
                     removed: resp.removed || 0,
                     labels: homepageCollectActiveLabelsMap()
                 }, window.location.origin);
-                setTimeout(function() {
-                    window.parent.postMessage({ type: 'homepage_labels_close' }, window.location.origin);
-                }, recreate ? 1400 : 900);
+                if (!shouldTriggerNative) {
+                    setTimeout(function() {
+                        window.parent.postMessage({ type: 'homepage_labels_close' }, window.location.origin);
+                    }, recreate ? 500 : 300);
+                }
                 return;
             }
 
             if (!recreate) {
-                setTimeout(function() { location.href = '/Settings/HomepageLabels'; }, 1800);
+                setTimeout(function() { location.href = '/Settings/HomepageLabels'; }, 500);
             } else {
-                setTimeout(function() { location.href = '/Settings/HomepageLabels'; }, 2400);
+                setTimeout(function() { location.href = '/Settings/HomepageLabels'; }, 800);
             }
         } else {
             homepageShowNotification('error', 'Save failed: ' + (resp.error || 'Unknown error'));
         }
     }, 'json').fail(function(xhr) {
-        $('.homepage-actions-bar input, .homepage-actions button').prop('disabled', false);
+        $('.homepage-actions-bar input, .homepage-actions-bar button:not(.homepage-split-menu-item--disabled)').prop('disabled', false);
+        if (origBtnVal) homepageSetBtnLabel($activeBtn, origBtnVal);
         homepageShowNotification('error', 'Request failed: ' + xhr.statusText);
     });
 }

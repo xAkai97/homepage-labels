@@ -463,6 +463,36 @@ if (file_exists($presetEnginePath)) {
         }
     }
 
+    /**
+     * Locate Unraid's native Docker Edit Apply/submit button
+     */
+    function hpFindNativeApplyButton() {
+        var $scope = $('#docker_form, form[name="docker_form"], form[action*="UpdateContainer"], form[action*="AddContainer"]').first();
+        var selectors = [
+            '#docker_buttons input[type="submit"][value="Apply"]',
+            '#docker_buttons input[type="submit"]',
+            'input[type="submit"][value="Apply"]',
+            'button[type="submit"][value="Apply"]',
+            'input[type="submit"]',
+            'button[type="submit"]'
+        ];
+        var $roots = $scope.length ? $scope.add($(document)) : $(document);
+        for (var r = 0; r < $roots.length; r++) {
+            var $root = $($roots[r]);
+            for (var s = 0; s < selectors.length; s++) {
+                var $candidates = $root.find(selectors[s]);
+                var $visible = $candidates.filter(':visible').first();
+                if ($visible.length) {
+                    return $visible;
+                }
+                if ($candidates.length) {
+                    return $candidates.first();
+                }
+            }
+        }
+        return $();
+    }
+
     // Listen for messages from embedded Overlay Editor iframe
     window.addEventListener('message', function(event) {
         if (event.origin !== window.location.origin) return;
@@ -472,6 +502,39 @@ if (file_exists($presetEnginePath)) {
         } else if (data.type === 'homepage_labels_saved') {
             hpNativeSyncFormLabels(data.labels || {});
             var count = Object.keys(data.labels || {}).length;
+            if (data.triggerNativeApply === true) {
+                hpCloseOverlayEditor();
+                var $applyBtn = hpFindNativeApplyButton();
+                if ($applyBtn.length) {
+                    $('#hp-native-notice')
+                        .css({
+                            'display': 'inline-block',
+                            'padding': '2px 8px',
+                            'border-radius': '4px',
+                            'font-size': '0.85em',
+                            'background': 'rgba(39, 174, 96, 0.15)',
+                            'color': '#27ae60',
+                            'border': '1px solid rgba(39, 174, 96, 0.35)'
+                        })
+                        .html('<i class="fa fa-check-circle"></i> Synced <strong>' + count + '</strong> Homepage label(s) &mdash; applying via Unraid native form...');
+                    setTimeout(function() {
+                        $applyBtn.get(0).click();
+                    }, 60);
+                } else {
+                    $('#hp-native-notice')
+                        .css({
+                            'display': 'inline-block',
+                            'padding': '2px 8px',
+                            'border-radius': '4px',
+                            'font-size': '0.85em',
+                            'background': 'rgba(230, 126, 34, 0.15)',
+                            'color': '#d35400',
+                            'border': '1px solid rgba(230, 126, 34, 0.35)'
+                        })
+                        .html('<i class="fa fa-exclamation-triangle"></i> Saved &amp; synced <strong>' + count + '</strong> Homepage label(s), but could not locate Unraid\'s Apply button automatically. Please click Apply below.');
+                }
+                return;
+            }
             var msgHtml = '<i class="fa fa-check-circle"></i> Saved <strong>' + count + '</strong> Homepage label(s) to XML template and synced with this form.';
             if (data.recreated) {
                 msgHtml = '<i class="fa fa-check-circle"></i> Saved <strong>' + count + '</strong> Homepage label(s) to XML template and recreated container.';

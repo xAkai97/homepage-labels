@@ -62,6 +62,7 @@ Provides deep integration into Unraid's native Docker container editor:
   - Displays "Edit Homepage Labels [ X Active ]" if discovery labels are already configured.
 - Optional modal overlay: Allows editing Homepage labels without leaving the Unraid Docker edit form.
 - Real-time DOM synchronization: Automatically updates Unraid's open `form#docker_form` without requiring a page reload.
+- Fast native Apply handoff: Selecting **Save & Apply (Unraid Form)** inside the Overlay sends a `triggerNativeApply` `postMessage`, runs `hpNativeSyncFormLabels()`, closes the overlay, and invokes `hpFindNativeApplyButton()` to trigger Unraid's native Docker Edit Apply button.
 
 ### 4. Background Container Recreation (`scripts/docker_exec.sh`)
 
@@ -69,4 +70,5 @@ Container recreation is performed via Unraid's native `/usr/local/emhttp/plugins
 - Invoked strictly via POST requests in `apply_labels.php`.
 - Sequential recreation support: Batched recreation processes one container at a time with live status polling.
 - Clean process execution: Shell arguments are escaped via `escapeshellarg()`.
+- Non-blocking session lock: `apply_labels.php` calls `session_write_close()` right after CSRF validation so background recreations and diff checks do not hold Unraid's PHP session lock.
 

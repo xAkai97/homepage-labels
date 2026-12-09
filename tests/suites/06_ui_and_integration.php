@@ -62,7 +62,7 @@ test('Unified Tabbed Navigation (Option 2) hides duplicate Settings icon and sup
     return true;
 });
 
-test('Embedded Overlay Editor mode (?embed=1) renders Close Overlay and Save & Sync controls', function() {
+test('Embedded Overlay Editor mode (?embed=1) renders Close Overlay and Save & Apply split controls', function() {
     if (!function_exists('renderEditorForm')) {
         require_once dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/include/view_components.php';
     }
@@ -74,7 +74,8 @@ test('Embedded Overlay Editor mode (?embed=1) renders Close Overlay and Save & S
     unset($_GET['embed']);
 
     assertTrue(strpos($html, 'Close Overlay') !== false, 'Embedded editor renders Close Overlay button');
-    assertTrue(strpos($html, 'Save &amp; Sync to Form') !== false || strpos($html, 'Save & Sync to Form') !== false, 'Embedded editor renders Save & Sync to Form button');
+    assertTrue(strpos($html, 'Save &amp; Apply (Unraid Form)') !== false || strpos($html, 'Save & Apply (Unraid Form)') !== false, 'Embedded editor renders Save & Apply (Unraid Form) primary button');
+    assertTrue(strpos($html, 'Save XML Only (No Restart)') !== false, 'Embedded editor drop-up offers Save XML Only (No Restart)');
     return true;
 });
 
@@ -346,6 +347,52 @@ test('Dimmed field rows allow full-row click activation and clean deactivation',
     assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--dimmed .homepage-btn--field-config') !== false, 'CSS hides Config button on dimmed rows');
     assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--active .homepage-dimmed-hint') !== false, 'CSS hides Click to enable hint on active rows');
     assertTrue(strpos($mainPage, "justDeactivated") !== false, 'JS guards against immediate re-activation after clicking remove');
+    return true;
+});
+
+test('Split Save & Apply button renders unified drop-up menu across modes and Overlay Native Apply integration', function() {
+    if (!function_exists('renderEditorForm')) {
+        require_once dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/include/view_components.php';
+    }
+    $defaults = getDefaultPluginSettings();
+
+    // 1. Embed mode (?embed=1) renders split button without duplicate left Save XML button
+    $_GET['embed'] = '1';
+    $embedHtml = renderEditorForm('Docker-Socket-Proxy', [], null, [], [], [], $defaults);
+    unset($_GET['embed']);
+
+    assertFalse(strpos($embedHtml, 'id="btn-save-xml"') !== false, 'Duplicate left Save XML button removed in embed mode');
+    assertTrue(strpos($embedHtml, 'id="homepage-save-split-wrap"') !== false, 'Embed editor renders split button wrapper');
+    assertTrue(strpos($embedHtml, 'id="btn-save-apply"') !== false, 'Embed editor renders primary Save & Apply button');
+    assertTrue(strpos($embedHtml, 'id="btn-save-apply-toggle"') !== false, 'Embed editor renders split dropdown toggle button');
+    assertTrue(strpos($embedHtml, 'id="homepage-save-apply-menu"') !== false, 'Embed editor renders split drop-up menu');
+    assertTrue(strpos($embedHtml, 'class="homepage-split-menu-item homepage-split-menu-item--active" data-apply-mode="native"') !== false, 'Embed defaults active option to native Unraid Form');
+    assertTrue(strpos($embedHtml, 'class="homepage-split-menu-item" data-apply-mode="recreate"') !== false, 'Embed includes Recreate Container option');
+    assertTrue(strpos($embedHtml, 'class="homepage-split-menu-item" data-apply-mode="xml"') !== false, 'Embed includes Save XML Only option');
+
+    // 2. Standalone mode uses same 3-item list, disables native form option, defaults active to recreate
+    unset($_GET['embed']);
+    $standaloneHtml = renderEditorForm('Docker-Socket-Proxy', [], null, [], [], [], $defaults);
+    assertFalse(strpos($standaloneHtml, 'id="btn-save-xml"') !== false, 'Duplicate left Save XML button removed in standalone mode');
+    assertTrue(strpos($standaloneHtml, 'id="homepage-save-apply-menu"') !== false, 'Standalone editor renders split drop-up menu');
+    assertTrue(strpos($standaloneHtml, 'class="homepage-split-menu-item homepage-split-menu-item--disabled" data-apply-mode="native" role="menuitem" disabled="disabled"') !== false, 'Standalone shows Unraid Form option disabled');
+    assertTrue(strpos($standaloneHtml, 'class="homepage-split-menu-item homepage-split-menu-item--active" data-apply-mode="recreate"') !== false, 'Standalone defaults active option to Recreate Container');
+    assertTrue(strpos($standaloneHtml, 'class="homepage-split-menu-item" data-apply-mode="xml"') !== false, 'Standalone includes Save XML Only (No Restart) option');
+
+    // 3. Upward drop-up CSS and JS handlers in HomepageLabels.page
+    $mainPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabels.page');
+    assertTrue(strpos($mainPage, 'bottom: calc(100% + 6px);') !== false, 'Split menu opens upward above sticky action bar');
+    assertTrue(strpos($mainPage, 'homepage-split-menu-item--disabled') !== false, 'CSS styles permanently disabled split menu items');
+    assertTrue(strpos($mainPage, 'function homepageRunPrimaryApply()') !== false, 'Primary split button click handler exists');
+    assertTrue(strpos($mainPage, 'function homepageSaveAndNativeApply()') !== false, 'Native form apply handler exists');
+    assertTrue(strpos($mainPage, 'function homepageToggleSaveMenu(event)') !== false, 'Drop-up menu toggle handler exists');
+    assertTrue(strpos($mainPage, 'triggerNativeApply: shouldTriggerNative') !== false, 'Embed save posts triggerNativeApply flag to parent');
+    assertTrue(strpos($mainPage, '.homepage-actions-bar input, .homepage-actions-bar button:not(.homepage-split-menu-item--disabled)') !== false, 'Action bar button disable selector preserves disabled menu items');
+
+    // 4. Native Apply button detection & trigger in HomepageLabelsHook.page
+    $hookPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabelsHook.page');
+    assertTrue(strpos($hookPage, 'function hpFindNativeApplyButton()') !== false, 'Hook page defines native Apply button lookup');
+    assertTrue(strpos($hookPage, 'if (data.triggerNativeApply === true)') !== false, 'Hook page handles triggerNativeApply postMessage');
     return true;
 });
 

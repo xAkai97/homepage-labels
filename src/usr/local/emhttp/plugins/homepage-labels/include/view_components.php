@@ -932,12 +932,38 @@ function renderEditorForm($containerName, $labels, $preset, $presetList, $groupS
 
     // --- Form Action Buttons ---
     $cancelBtnLabel = $isEmbed ? 'Close Overlay' : 'Done';
-    $saveXmlBtnLabel = $isEmbed ? 'Save & Sync to Form' : 'Save XML Only';
+    $primaryApplyLabel = $isEmbed ? 'Save & Apply (Unraid Form)' : 'Save & Apply (Recreate Container)';
+    $nativeItemClass = 'homepage-split-menu-item' . ($isEmbed ? ' homepage-split-menu-item--active' : ' homepage-split-menu-item--disabled');
+    $nativeItemDisabled = $isEmbed ? '' : ' disabled="disabled"';
+    $nativeItemDesc = $isEmbed
+        ? 'Syncs labels into Unraid\'s open Edit form and clicks Apply (skips image pull).'
+        : 'Available when opened from Unraid\'s Docker Edit overlay.';
+    $recreateItemClass = 'homepage-split-menu-item' . ($isEmbed ? '' : ' homepage-split-menu-item--active');
     $html .= '<br>' . "\n";
     $html .= '<div class="homepage-actions-bar">' . "\n";
     $html .= '<input type="button" id="btn-cancel-edit" name="btn_cancel_edit" value="' . htmlspecialchars($cancelBtnLabel) . '" onclick="homepageCancelEdit()">' . "\n";
-    $html .= '<input type="button" id="btn-save-xml" name="btn_save_xml" value="' . htmlspecialchars($saveXmlBtnLabel) . '" onclick="homepageSaveLabels(false)">' . "\n";
-    $html .= '<input type="button" id="btn-save-apply" name="btn_save_apply" value="Save & Apply (Recreate Container)" class="homepage-btn-apply" onclick="homepageSaveLabels(true)">' . "\n";
+    $html .= '<div class="homepage-split-btn-wrap" id="homepage-save-split-wrap">' . "\n";
+    $html .= '<button type="button" id="btn-save-apply" name="btn_save_apply" class="homepage-btn-apply homepage-split-main" onclick="homepageRunPrimaryApply()">' . htmlspecialchars($primaryApplyLabel) . '</button>' . "\n";
+    $html .= '<button type="button" id="btn-save-apply-toggle" class="homepage-btn-apply homepage-split-toggle" onclick="homepageToggleSaveMenu(event)" title="Choose Save &amp; Apply method" aria-haspopup="true" aria-expanded="false" aria-label="Choose Save &amp; Apply method"><i class="fa fa-caret-down" aria-hidden="true"></i></button>' . "\n";
+    $html .= '<div class="homepage-split-menu" id="homepage-save-apply-menu" role="menu">' . "\n";
+    $html .= '<button type="button" class="' . $nativeItemClass . '" data-apply-mode="native" role="menuitem"' . $nativeItemDisabled . ' onclick="homepageSelectApplyAction(\'native\')">';
+    $html .= '<i class="fa fa-bolt homepage-split-menu-icon" aria-hidden="true"></i>';
+    $html .= '<span class="homepage-split-menu-body"><span class="homepage-split-menu-title">Save &amp; Apply (Unraid Form) <span class="homepage-split-menu-badge">Fast</span></span>';
+    $html .= '<span class="homepage-split-menu-desc">' . htmlspecialchars($nativeItemDesc) . '</span></span>';
+    $html .= '<i class="fa fa-check homepage-split-menu-check" aria-hidden="true"></i></button>' . "\n";
+    $html .= '<button type="button" class="' . $recreateItemClass . '" data-apply-mode="recreate" role="menuitem" onclick="homepageSelectApplyAction(\'recreate\')">';
+    $html .= '<i class="fa fa-refresh homepage-split-menu-icon" aria-hidden="true"></i>';
+    $html .= '<span class="homepage-split-menu-body"><span class="homepage-split-menu-title">Save &amp; Apply (Recreate Container)</span>';
+    $html .= '<span class="homepage-split-menu-desc">Writes template XML and recreates the container via Unraid dockerupdate.</span></span>';
+    $html .= '<i class="fa fa-check homepage-split-menu-check" aria-hidden="true"></i></button>' . "\n";
+    $html .= '<div class="homepage-split-menu-divider" role="separator"></div>' . "\n";
+    $html .= '<button type="button" class="homepage-split-menu-item" data-apply-mode="xml" role="menuitem" onclick="homepageSelectApplyAction(\'xml\')">';
+    $html .= '<i class="fa fa-code homepage-split-menu-icon" aria-hidden="true"></i>';
+    $html .= '<span class="homepage-split-menu-body"><span class="homepage-split-menu-title">Save XML Only (No Restart)</span>';
+    $html .= '<span class="homepage-split-menu-desc">Writes template XML without restarting (also syncs open Docker Edit form).</span></span>';
+    $html .= '<i class="fa fa-check homepage-split-menu-check" aria-hidden="true"></i></button>' . "\n";
+    $html .= '</div>' . "\n";
+    $html .= '</div>' . "\n";
     $html .= '</div>' . "\n";
 
     $html .= '</form>' . "\n";

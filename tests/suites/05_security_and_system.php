@@ -154,6 +154,7 @@ test('apply_labels.php enforces fail-closed CSRF and POST-only recreate_single',
     assertTrue(strpos($script, '$_POST[\'container\']') !== false, 'recreate_single reads container from $_POST');
     assertFalse(strpos($script, '$_REQUEST[\'container\']') !== false, 'recreate_single does not read from $_REQUEST');
     assertTrue(strpos($script, 'parse_ini_file(\'/var/local/emhttp/var.ini\'') !== false, 'Runtime var.ini is loaded in standalone context');
+    assertTrue(strpos($script, 'session_write_close()') !== false, 'Releases PHP session lock after CSRF validation');
 
     $settingsPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabelsSettings.page');
     assertTrue(strpos($settingsPage, 'empty($sessionToken) || empty($providedToken)') !== false, 'Settings page CSRF check is fail-closed');

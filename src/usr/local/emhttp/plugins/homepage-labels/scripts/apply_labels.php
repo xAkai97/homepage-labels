@@ -128,6 +128,12 @@ if (in_array($action, $modifyingActions, true)) {
     }
 }
 
+// Release PHP session lock immediately after CSRF check so long-running container recreations
+// do not block concurrent Unraid WebGUI requests or the parent Overlay Editor page.
+if (session_status() === PHP_SESSION_ACTIVE) {
+    @session_write_close();
+}
+
 switch ($action) {
 
     // -------------------------------------------------------

@@ -23,7 +23,7 @@ If editing on Windows, ensure your editor is configured to use LF line endings.
 
 ## Test Suite
 
-The plugin includes a zero-dependency standalone PHP sandbox test suite (84 tests across 6 modular suites) covering XML parsing, preset resolution, URL generation, security boundaries, and template serialization.
+The plugin includes a zero-dependency standalone PHP sandbox test suite (85 tests across 6 modular suites) covering XML parsing, preset resolution, URL generation, security boundaries, and template serialization.
 
 Tests execute inside isolated temporary directories without modifying host templates or live Docker services.
 
@@ -68,8 +68,8 @@ Test suites are modularized under `tests/suites/`:
 | `02_preset_engine.php` | Shipped presets, URL placeholder resolution, IPv6 formatting, and services.yaml export |
 | `03_user_templates.php` | Custom template persistence, atomic JSON staging, and conflict resolution (merge/overwrite/replace) |
 | `04_dashboard_and_recreates.php` | Container summaries, label validation, and pending recreate state tracking |
-| `05_security_and_system.php` | INI configuration serialization, snapshot retention, CSRF enforcement, and argument sanitization |
-| `06_ui_and_integration.php` | Tabbed navigation routing, native Docker edit hook, and overlay modal integration |
+| `05_security_and_system.php` | INI configuration serialization, snapshot retention, CSRF enforcement, session lock release, and argument sanitization |
+| `06_ui_and_integration.php` | Tabbed navigation routing, native Docker edit hook, split Save & Apply button, native Apply handoff, and overlay modal integration |
 
 ## Local Unraid Dev Sync
 

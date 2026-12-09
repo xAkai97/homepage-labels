@@ -34,7 +34,7 @@ Instead of manually editing Docker template XML files or remembering Homepage la
 ### Unraid Integration
 - **Unified Navigation**: Single entry under **Settings -> User Utilities -> Homepage Labels** with tabbed switching between Dashboard and Global Settings.
 - **Native Docker Edit Hook**: Minimal link anchored directly inside Unraid's native Add/Edit Container (`UpdateContainer`) views.
-- **Overlay Editor**: Edit Homepage labels inside a modal overlay directly on the Unraid Docker edit form without losing unsaved changes.
+- **Overlay Editor**: Edit Homepage labels inside a modal overlay directly on the Unraid Docker edit form without losing unsaved changes. The split `Save & Apply` button defaults to **Save & Apply (Unraid Form)** (`Fast`), syncing labels into the open Docker Edit form and triggering Unraid's native Apply to skip `dockerupdate` image checks.
 - **New Container Notifications**: Optional Dynamix event alerts when a newly installed container can be configured for Homepage discovery.
 
 ---
@@ -65,9 +65,10 @@ Instead of manually editing Docker template XML files or remembering Homepage la
 1. On the **Dashboard & Labels** tab, click **Edit Labels** next to any container.
 2. Matching presets are detected automatically. To use a different one, pick a preset or saved template from the template dropdown at the top of the editor and click **Apply**.
 3. Enter any required credentials or API keys.
-4. Choose an action:
-   - **Save XML Only**: Updates the container template without restarting the running container.
-   - **Save & Apply (Recreate Container)**: Opens the Pre-Save Diff modal and recreates the container with the new labels active.
+4. Choose an action from the **Save & Apply** split button (click the main button or open the `▾` drop-up menu):
+   - **Save & Apply (Unraid Form)** *(Overlay default, Fast)*: Saves XML, syncs labels into Unraid's open Edit form, and triggers Unraid's native Apply button.
+   - **Save & Apply (Recreate Container)** *(Standalone default)*: Opens the Pre-Save Diff modal and recreates the container via Unraid `dockerupdate`.
+   - **Save XML Only (No Restart)**: One-off option in the `▾` drop-up menu that writes the template XML (and syncs the open form in Overlay) without restarting or changing your preferred Apply method.
 
 ---
 
@@ -77,7 +78,7 @@ For technical details, configuration formats, and development guides, refer to t
 
 - [**Presets and Custom Templates**](docs/TEMPLATES.md): Shipped application presets, custom template JSON schema, import conflict handling, and custom preset overrides.
 - [**Architecture and File Structure**](docs/ARCHITECTURE.md): Directory layout, XML differential engine, hook mechanisms, and container execution model.
-- [**Development and Testing**](docs/DEVELOPMENT.md): Line ending requirements (LF), running the 84-test standalone test suite, keyword filters, and coding invariants.
+- [**Development and Testing**](docs/DEVELOPMENT.md): Line ending requirements (LF), running the 85-test standalone test suite, keyword filters, and coding invariants.
 
 ---
 
