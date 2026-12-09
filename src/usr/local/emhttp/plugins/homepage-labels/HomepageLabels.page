@@ -1325,6 +1325,7 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         gap: 0.8em;
     }
     .homepage-field-row {
+        position: relative;
         display: flex;
         align-items: flex-start;
         padding: 0.95em 1.2em;
@@ -1344,24 +1345,44 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     }
     .homepage-field-row.homepage-field--dimmed {
         padding: 0.75em 1.2em;
-        opacity: 0.55;
+        opacity: 0.65;
         border-style: dashed;
         cursor: pointer;
         background: rgba(120, 120, 120, 0.02);
     }
+    .homepage-field-row.homepage-field--dimmed::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        border-radius: inherit;
+        background: rgba(120, 120, 120, 0.14);
+        cursor: pointer;
+        transition: background 0.15s ease;
+    }
     .homepage-field-row.homepage-field--dimmed:hover {
-        opacity: 0.85;
+        opacity: 0.9;
         border-color: #e65100;
     }
-    .homepage-field-row.homepage-field--dimmed input,
-    .homepage-field-row.homepage-field--dimmed select,
-    .homepage-field-row.homepage-field--dimmed .homepage-dimmed-hint {
-        pointer-events: none;
+    .homepage-field-row.homepage-field--dimmed:hover::after {
+        background: rgba(230, 81, 0, 0.08);
     }
-    .homepage-field-row.homepage-field--dimmed .homepage-field-input-col,
-    .homepage-field-row.homepage-field--dimmed .homepage-field-input-wrap,
-    .homepage-field-row.homepage-field--dimmed .homepage-field-label-col {
-        cursor: pointer;
+    html.black .homepage-field-row.homepage-field--dimmed::after,
+    body.dark .homepage-field-row.homepage-field--dimmed::after,
+    html.dark .homepage-field-row.homepage-field--dimmed::after {
+        background: rgba(0, 0, 0, 0.28);
+    }
+    html.black .homepage-field-row.homepage-field--dimmed:hover::after,
+    body.dark .homepage-field-row.homepage-field--dimmed:hover::after,
+    html.dark .homepage-field-row.homepage-field--dimmed:hover::after {
+        background: rgba(230, 81, 0, 0.12);
+    }
+    .homepage-field-row.homepage-field--dimmed * {
+        pointer-events: none !important;
+    }
+    .homepage-field-row.homepage-field--dimmed .homepage-dimmed-hint {
+        position: relative;
+        z-index: 11;
     }
     .homepage-field-row.homepage-field--dimmed .homepage-btn--field-config,
     .homepage-field-row.homepage-field--dimmed .homepage-btn--remove-field,

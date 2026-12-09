@@ -330,9 +330,10 @@ test('Dimmed field rows allow full-row click activation and clean deactivation',
     assertFalse(strpos($pingHtml, '<div class="homepage-field-input-col" onclick="event.stopPropagation()">') !== false, 'Legacy stopPropagation removed from input column');
 
     $mainPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabels.page');
+    assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--dimmed::after') !== false, 'CSS renders full-row gray overlay on dimmed rows');
+    assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--dimmed *') !== false && strpos($mainPage, 'pointer-events: none !important;') !== false, 'CSS blocks child hover and pointer events on dimmed rows');
     assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--dimmed .homepage-btn--field-config') !== false, 'CSS hides Config button on dimmed rows');
     assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--active .homepage-dimmed-hint') !== false, 'CSS hides Click to enable hint on active rows');
-    assertTrue(strpos($mainPage, '.homepage-field-row.homepage-field--dimmed input') !== false, 'CSS lets clicks pass through disabled inputs in dimmed rows');
     assertTrue(strpos($mainPage, "justDeactivated") !== false, 'JS guards against immediate re-activation after clicking remove');
     return true;
 });
