@@ -51,6 +51,7 @@ Matches Docker repositories to known application presets:
 - IPv6 support: Automatically wraps IPv6 addresses in RFC 2732 bracket notation (`[2001:db8::1]`).
 - Connection tester: Probes endpoints with latency measurement. Only `http` and `https` schemes are allowed, including on redirects. Private/LAN addresses are intentionally permitted, since homelab services live there.
 - YAML exporter: Translates active containers into valid Homepage `services.yaml` configuration.
+- Layout scanner: Performs read-only parsing of Homepage's `settings.yaml` `layout:` section (supporting map-style, list-style, nested subgroups, and flow objects) via configured path, Homepage container `/app/config` mount auto-detection, or standard appdata locations.
 
 ### 3. Native Docker Template Integration (`HomepageLabelsHook.page`)
 

@@ -1,0 +1,7 @@
+# Local developer configuration for scripts/dev_sync.sh
+# Copy to scripts/dev_sync.conf (gitignored) or /boot/config/plugins/homepage-labels/dev_sync.conf
+# and set your local Unraid repository path.
+
+REPO_ROOT="/mnt/user/<share>/<folder>/homepage-labels"
+# DEST_DIR="/usr/local/emhttp/plugins/homepage-labels"
+# BOOT_PLG="/boot/config/plugins/homepage-labels.plg"

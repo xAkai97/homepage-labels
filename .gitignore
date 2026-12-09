@@ -8,3 +8,6 @@ Thumbs.db
 *.log
 logs/
 /tmp/
+
+# Local Dev Sync Config
+scripts/dev_sync.conf

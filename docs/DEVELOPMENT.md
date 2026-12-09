@@ -23,7 +23,7 @@ If editing on Windows, ensure your editor is configured to use LF line endings.
 
 ## Test Suite
 
-The plugin includes a zero-dependency standalone PHP sandbox test suite (78 tests across 6 modular suites) covering XML parsing, preset resolution, URL generation, security boundaries, and template serialization.
+The plugin includes a zero-dependency standalone PHP sandbox test suite (84 tests across 6 modular suites) covering XML parsing, preset resolution, URL generation, security boundaries, and template serialization.
 
 Tests execute inside isolated temporary directories without modifying host templates or live Docker services.
 
@@ -70,6 +70,22 @@ Test suites are modularized under `tests/suites/`:
 | `04_dashboard_and_recreates.php` | Container summaries, label validation, and pending recreate state tracking |
 | `05_security_and_system.php` | INI configuration serialization, snapshot retention, CSRF enforcement, and argument sanitization |
 | `06_ui_and_integration.php` | Tabbed navigation routing, native Docker edit hook, and overlay modal integration |
+
+## Local Unraid Dev Sync
+
+For instant testing on Unraid without pushing to GitHub or waiting for CDN cache, run `scripts/dev_sync.sh` directly on the Unraid host (via SSH, terminal, or User Scripts):
+
+```bash
+bash /mnt/user/<share>/<folder>/homepage-labels/scripts/dev_sync.sh
+```
+
+To avoid hardcoding your personal Unraid share or folder layout in scripts, copy `scripts/dev_sync.conf.example` to `scripts/dev_sync.conf` (gitignored) or `/boot/config/plugins/homepage-labels/dev_sync.conf` and set `REPO_ROOT` (or `path`):
+
+```ini
+REPO_ROOT="/mnt/user/<share>/<folder>/homepage-labels"
+```
+
+You can also pass a custom config file path as the first argument (`dev_sync.sh /path/to/dev_sync.conf`) or via `DEV_SYNC_CONF`. The script copies plugin files into `/usr/local/emhttp/plugins/homepage-labels/` and `homepage-labels.plg` to `/boot/config/plugins/`, restores executable permissions (`chmod +x`) on `docker_exec.sh` and `docker_container_created`, verifies byte-for-byte parity via `cmp -s`, and sends a confirmation notification to the Unraid WebGUI.
 
 ## Key Invariants
 
