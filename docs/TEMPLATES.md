@@ -115,7 +115,7 @@ Enabling Advanced Mode in the editor allows customization of native Unraid templ
 | `Name` | Human-readable label displayed in Unraid's Docker edit view | Generated from label key |
 | `Default` | Default value stored in the template | Empty |
 | `Description` | Field description shown in Unraid's Docker edit view | "Homepage Discovery Label" |
-| `Display` | Display style in Unraid template editor (`always`, `advanced`, `hidden`) | `always` |
+| `Display` | Display style in Unraid template editor (`always`, `always-hide`, `advanced`, `advanced-hide`, `hidden`) | `always` |
 | `Required` | Whether Unraid requires the field to be non-empty (`true` or `false`) | `false` |
 | `Mask` | Whether Unraid masks the value in the WebGUI (`true` or `false`) | Auto-detected for secrets |
 

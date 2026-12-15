@@ -49,8 +49,8 @@ Matches Docker repositories to known application presets:
 - Match hierarchy: Exact repository key -> Alias match -> Image name keyword (registry and tag stripped).
 - Placeholders: Automatically resolves `[IP]`, `[PORT:xxxx]`, and container network names.
 - IPv6 support: Automatically wraps IPv6 addresses in RFC 2732 bracket notation (`[2001:db8::1]`).
-- Connection tester: Probes endpoints with latency measurement. Only `http` and `https` schemes are allowed, including on redirects. Private/LAN addresses are intentionally permitted, since homelab services live there.
-- YAML exporter: Translates active containers into valid Homepage `services.yaml` configuration.
+- Connection tester: Probes endpoints with latency measurement. Only `http` and `https` schemes are allowed, including on redirects. Private/LAN addresses are intentionally permitted, since homelab services live there. HTTP methods are whitelisted to `GET`/`HEAD`/`POST`, timeouts are clamped to `1–15s`, and header/credential inputs have CR/LF stripped.
+- YAML exporter: Translates active containers into valid Homepage `services.yaml` configuration; direct appdata sync requires a `.yaml`/`.yml` path without `..` traversal segments.
 - Layout scanner: Performs read-only parsing of Homepage's `settings.yaml` `layout:` section (supporting map-style, list-style, nested subgroups, and flow objects) via configured path, Homepage container `/app/config` mount auto-detection, or standard appdata locations.
 
 ### 3. Native Docker Template Integration (`HomepageLabelsHook.page`)
@@ -61,7 +61,7 @@ Provides deep integration into Unraid's native Docker container editor:
   - Displays "Add Homepage Labels" if 0 discovery labels exist.
   - Displays "Edit Homepage Labels [ X Active ]" if discovery labels are already configured.
 - Optional modal overlay: Allows editing Homepage labels without leaving the Unraid Docker edit form.
-- Real-time DOM synchronization: Automatically updates Unraid's open `form#docker_form` without requiring a page reload.
+- Real-time DOM synchronization: Locates Unraid's active Docker template form via `hpFindDockerForm()` (skipping post-submit result views), syncs `#ConfigNum` rows and `confType[]` fields without a page reload, and triggers `contName` dirty-form tracking so native Apply unlocks reliably.
 - Fast native Apply handoff: Selecting **Save & Apply (Unraid Form)** inside the Overlay sends a `triggerNativeApply` `postMessage`, runs `hpNativeSyncFormLabels()`, closes the overlay, and invokes `hpFindNativeApplyButton()` to trigger Unraid's native Docker Edit Apply button.
 
 ### 4. Background Container Recreation (`scripts/docker_exec.sh`)

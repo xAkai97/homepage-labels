@@ -714,6 +714,7 @@ function writeHomepageLabels($containerName, $labels, $doBackup = true, $groupAt
 
     $written = file_put_contents($tmpFile, $xmlContent, LOCK_EX);
     if ($written === false) {
+        @unlink($tmpFile);
         return [
             'success'   => false,
             'changed'   => false,

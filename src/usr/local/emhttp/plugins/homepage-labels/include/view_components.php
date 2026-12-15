@@ -406,11 +406,15 @@ function renderInteractiveFieldRow($target, $value, $metadata, $isActive, $isReq
     $html .= ' <button type="button" class="homepage-btn homepage-btn--field-config" title="Advanced Unraid XML &lt;Config&gt; settings" onclick="homepageToggleFieldConfig(this)"' . $configBtnStyle . '><i class="fa fa-cog"></i> Config</button>' . "\n";
 
     // Test Connection Button for URL fields
+    $hasUrlValue = $isActive && trim((string)$value) !== '';
+    $testBtnDisabled = $hasUrlValue ? '' : ' disabled="disabled"';
     if ($target === 'homepage.widget.url') {
-        $html .= ' <button type="button" class="homepage-btn homepage-btn--test-conn" title="Test widget connection" onclick="homepageTestConnection(\'widget\')"><i class="fa fa-bolt"></i> Test</button>' . "\n";
+        $testTitle = $hasUrlValue ? 'Test widget connection' : 'Enter a URL first to test widget connection';
+        $html .= ' <button type="button" id="btn-test-conn-widget" class="homepage-btn homepage-btn--test-conn"' . $testBtnDisabled . ' title="' . $testTitle . '" onclick="homepageTestConnection(\'widget\')"><i class="fa fa-bolt"></i> Test</button>' . "\n";
         $html .= ' <span id="test-status-widget" class="homepage-test-status"></span>' . "\n";
     } elseif ($target === 'homepage.siteMonitor') {
-        $html .= ' <button type="button" class="homepage-btn homepage-btn--test-conn" title="Test site monitor health probe" onclick="homepageTestConnection(\'health\')"><i class="fa fa-bolt"></i> Test</button>' . "\n";
+        $testTitle = $hasUrlValue ? 'Test site monitor health probe' : 'Enter a URL first to test site monitor probe';
+        $html .= ' <button type="button" id="btn-test-conn-health" class="homepage-btn homepage-btn--test-conn"' . $testBtnDisabled . ' title="' . $testTitle . '" onclick="homepageTestConnection(\'health\')"><i class="fa fa-bolt"></i> Test</button>' . "\n";
         $html .= ' <span id="test-status-health" class="homepage-test-status"></span>' . "\n";
     }
 
@@ -572,7 +576,7 @@ function renderTemplateToolbar($presetList, $userTemplates, $settings = []) {
     $html .= '</optgroup>' . "\n";
     $html .= '</select> ';
 
-    $html .= '<button type="button" class="homepage-btn homepage-btn--apply-tpl" onclick="homepageApplyUnifiedTemplate()" title="Apply selected preset or custom template to form"><i class="fa fa-check"></i> Apply</button> ';
+    $html .= '<button type="button" id="btn-apply-unified-template" class="homepage-btn homepage-btn--apply-tpl" disabled="disabled" onclick="homepageApplyUnifiedTemplate()" title="Select a preset or custom template first"><i class="fa fa-check"></i> Apply</button> ';
     $html .= '<button type="button" class="homepage-btn homepage-btn--config" onclick="homepageSaveCurrentAsTemplate()" title="Save current form values as a new custom template"><i class="fa fa-floppy-o"></i> Save As</button> ';
 
     // Manage Dropdown
@@ -580,11 +584,15 @@ function renderTemplateToolbar($presetList, $userTemplates, $settings = []) {
     $html .= '<button type="button" class="homepage-btn homepage-btn--config" onclick="homepageToggleDropdown(\'template-manage\', event)" title="Preset & template management options"><i class="fa fa-ellipsis-h"></i> Manage ▾</button>' . "\n";
     $html .= '<div class="homepage-dropdown-menu" id="homepage-template-manage-menu" style="min-width:210px;">' . "\n";
     $html .= '<div class="homepage-dropdown-section-title">Presets &amp; Templates</div>' . "\n";
-    $html .= '<div class="homepage-dropdown-item" onclick="homepageCloneUnifiedSelected()"><i class="fa fa-clone" style="color:#29b6f6;"></i> Clone Selected to Custom</div>' . "\n";
-    $html .= '<div class="homepage-dropdown-item" onclick="homepageRenameUnifiedSelected()"><i class="fa fa-pencil" style="color:#ffb74d;"></i> Rename Selected Custom</div>' . "\n";
-    $html .= '<div class="homepage-dropdown-item" onclick="homepageDeleteUnifiedSelected()" style="color:#e53935;"><i class="fa fa-trash"></i> Delete Selected Custom</div>' . "\n";
+    $hasCustomTemplates = !empty($userTemplates['templates']);
+    $exportClass = 'homepage-dropdown-item' . ($hasCustomTemplates ? '' : ' homepage-dropdown-item--disabled');
+    $exportAriaDisabled = $hasCustomTemplates ? 'false' : 'true';
+    $exportTitle = $hasCustomTemplates ? 'Export custom templates to JSON' : 'No custom templates saved yet to export';
+    $html .= '<div class="homepage-dropdown-item homepage-dropdown-item--disabled" id="manage-item-clone" aria-disabled="true" onclick="homepageCloneUnifiedSelected()" title="Select a preset or template to clone first"><i class="fa fa-clone" style="color:#29b6f6;"></i> Clone Selected to Custom</div>' . "\n";
+    $html .= '<div class="homepage-dropdown-item homepage-dropdown-item--disabled" id="manage-item-rename" aria-disabled="true" onclick="homepageRenameUnifiedSelected()" title="Select a custom template to rename"><i class="fa fa-pencil" style="color:#ffb74d;"></i> Rename Selected Custom</div>' . "\n";
+    $html .= '<div class="homepage-dropdown-item homepage-dropdown-item--disabled" id="manage-item-delete" aria-disabled="true" onclick="homepageDeleteUnifiedSelected()" style="color:#e53935;" title="Select a custom template to delete"><i class="fa fa-trash"></i> Delete Selected Custom</div>' . "\n";
     $html .= '<div style="border-top:1px solid var(--line-color, rgba(120,120,120,0.2));margin:0.35em 0;"></div>' . "\n";
-    $html .= '<div class="homepage-dropdown-item" onclick="homepageExportTemplates()"><i class="fa fa-download"></i> Export Templates (JSON)</div>' . "\n";
+    $html .= '<div class="' . $exportClass . '" id="manage-item-export" aria-disabled="' . $exportAriaDisabled . '" onclick="homepageExportTemplates()" title="' . $exportTitle . '"><i class="fa fa-download"></i> Export Templates (JSON)</div>' . "\n";
     $html .= '<div class="homepage-dropdown-item" onclick="homepageOpenImportModal()"><i class="fa fa-upload"></i> Import Templates (JSON)</div>' . "\n";
     $html .= '</div>' . "\n"; // #homepage-template-manage-menu
     $html .= '</div> '; // #homepage-template-manage-wrap

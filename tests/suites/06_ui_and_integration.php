@@ -91,6 +91,36 @@ test('UI Usability Improvements (Unified Toolbar, Inactive Catalog Drawer, Dimme
     $toolbarHtml = renderTemplateToolbar($presets, $userTemplates, $defaults);
     assertTrue(strpos($toolbarHtml, 'id="unified-template-select"') !== false, 'Toolbar has unified template select');
     assertTrue(strpos($toolbarHtml, 'homepageApplyUnifiedTemplate()') !== false, 'Toolbar has unified Apply button');
+    assertTrue(strpos($toolbarHtml, 'id="btn-apply-unified-template"') !== false, 'Toolbar Apply button has expected ID');
+    assertTrue(strpos($toolbarHtml, 'id="btn-apply-unified-template" class="homepage-btn homepage-btn--apply-tpl" disabled="disabled"') !== false, 'Toolbar Apply button is disabled when no preset/template is selected');
+    $mainPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabels.page');
+    assertTrue(strpos($mainPage, 'button.homepage-btn--apply-tpl:disabled') !== false, 'Toolbar Apply button has disabled CSS rule');
+    assertTrue(strpos($mainPage, 'function homepageSyncUnifiedApplyBtnState()') !== false, 'JS defines homepageSyncUnifiedApplyBtnState() to toggle Apply button');
+    assertTrue(strpos($toolbarHtml, 'class="homepage-dropdown-item homepage-dropdown-item--disabled" id="manage-item-clone" aria-disabled="true"') !== false, 'Manage Clone item starts disabled until selection made');
+    assertTrue(strpos($toolbarHtml, 'class="homepage-dropdown-item homepage-dropdown-item--disabled" id="manage-item-rename" aria-disabled="true"') !== false, 'Manage Rename item starts disabled until custom template selected');
+    assertTrue(strpos($toolbarHtml, 'class="homepage-dropdown-item homepage-dropdown-item--disabled" id="manage-item-delete" aria-disabled="true"') !== false, 'Manage Delete item starts disabled until custom template selected');
+    assertTrue(strpos($mainPage, '.homepage-dropdown-item--disabled') !== false, 'Disabled dropdown item CSS class defined');
+    assertTrue(strpos($mainPage, "$('#manage-item-clone')") !== false && strpos($mainPage, "$('#manage-item-rename')") !== false && strpos($mainPage, "$('#manage-item-delete')") !== false, 'JS syncs Manage dropdown disabled states');
+    assertTrue(strpos($toolbarHtml, 'id="manage-item-export" aria-disabled="true"') !== false, 'Manage Export item starts disabled when 0 custom templates exist');
+    $toolbarWithCustom = renderTemplateToolbar($presets, ['templates' => ['custom_1' => ['name' => 'Custom', 'labels' => []]]], $defaults);
+    assertTrue(strpos($toolbarWithCustom, 'id="manage-item-export" aria-disabled="false"') !== false, 'Manage Export item is enabled when custom templates exist');
+
+    // Test Connection buttons disabled when URL empty, enabled when URL present
+    $emptyUrlHtml = renderInteractiveFieldRow('homepage.widget.url', '', ['label' => 'Widget URL', 'type' => 'text'], false, true, null, 'widget');
+    $filledUrlHtml = renderInteractiveFieldRow('homepage.widget.url', 'http://localhost:8080', ['label' => 'Widget URL', 'type' => 'text'], true, true, null, 'widget');
+    $emptySiteMonHtml = renderInteractiveFieldRow('homepage.siteMonitor', '', ['label' => 'Site Monitor', 'type' => 'text'], false, false, null, 'health');
+    $filledSiteMonHtml = renderInteractiveFieldRow('homepage.siteMonitor', 'http://localhost:8080', ['label' => 'Site Monitor', 'type' => 'text'], true, false, null, 'health');
+    assertTrue(strpos($emptyUrlHtml, 'id="btn-test-conn-widget" class="homepage-btn homepage-btn--test-conn" disabled="disabled"') !== false, 'Widget Test button disabled when URL empty');
+    assertTrue(strpos($filledUrlHtml, 'id="btn-test-conn-widget" class="homepage-btn homepage-btn--test-conn" title=') !== false, 'Widget Test button enabled when URL present');
+    assertTrue(strpos($emptySiteMonHtml, 'id="btn-test-conn-health" class="homepage-btn homepage-btn--test-conn" disabled="disabled"') !== false, 'Health Test button disabled when URL empty');
+    assertTrue(strpos($filledSiteMonHtml, 'id="btn-test-conn-health" class="homepage-btn homepage-btn--test-conn" title=') !== false, 'Health Test button enabled when URL present');
+
+    assertTrue(strpos($mainPage, 'function homepageSyncTestConnButtons()') !== false, 'JS defines homepageSyncTestConnButtons()');
+    assertTrue(strpos($mainPage, '.homepage-btn--test-conn:disabled') !== false, 'Test Connection button has disabled CSS rule');
+    assertTrue(strpos($mainPage, 'button.homepage-btn--config:disabled') !== false, 'Config toolbar buttons have disabled CSS rule');
+    assertTrue(strpos($mainPage, '.homepage-btn-reset-filters:disabled') !== false, 'Filter Clear All button has disabled CSS rule');
+    assertTrue(strpos($mainPage, 'id="btn-export-services-yaml"') !== false && strpos($mainPage, 'id="btn-sync-services-yaml"') !== false, 'Dashboard services.yaml buttons have expected IDs');
+    assertTrue(strpos($mainPage, 'id="btn-reset-filters" class="homepage-btn-reset-filters" disabled="disabled"') !== false, 'Filter Clear All button starts disabled');
     assertTrue(strpos($toolbarHtml, 'id="default-template-select"') !== false, 'Toolbar retains backward-compatible default-template-select');
     assertTrue(strpos($toolbarHtml, 'id="custom-template-select"') !== false, 'Toolbar retains backward-compatible custom-template-select');
 
@@ -391,6 +421,17 @@ test('Split Save & Apply button renders unified drop-up menu across modes and Ov
 
     // 4. Native Apply button detection & trigger in HomepageLabelsHook.page
     $hookPage = file_get_contents(dirname(__DIR__, 2) . '/src/usr/local/emhttp/plugins/homepage-labels/HomepageLabelsHook.page');
+    assertTrue(strpos($hookPage, 'function hpFindDockerForm()') !== false, 'Hook page locates Unraid Docker form');
+    assertFalse(strpos($hookPage, "AddContainer\"], form').first()") !== false, 'Hook page does not match arbitrary fallback forms on post-submit result page');
+    assertTrue(strpos($hookPage, 'a[href*="addConfigPopup"]') !== false, 'Hook page matches addConfigPopup href link');
+    assertTrue(strpos($hookPage, 'function hpMarkDockerFormDirty()') !== false, 'Hook page signals form dirty state');
+    assertTrue(strpos($hookPage, '[id^="ConfigNum"]') !== false, 'Hook page targets Unraid #ConfigNum config wrappers');
+    assertTrue(strpos($hookPage, '[data-hp-injected="1"]') !== false, 'Hook page matches fallback-injected config wrappers');
+    assertTrue(strpos($hookPage, 'var roots = $scope.length ? [$scope, $(document)] : [$(document)];') !== false, 'Hook page searches Docker form strictly before document root');
+    assertTrue(strpos($hookPage, 'input[name="confType[]"]') !== false, 'Hook page supports Unraid hidden confType[] inputs');
+    assertTrue(strpos($hookPage, "typeof makeConfig === 'function'") !== false, 'Hook page uses Unraid makeConfig() + #configLocation for new labels');
+    assertTrue(strpos($hookPage, '$(\'input[name="contName"]\').trigger(\'change\')') !== false || strpos($hookPage, "\$('input[name=\"contName\"]") !== false || strpos($hookPage, "name=\"contName\"") !== false, 'Hook page triggers contName change to unlock native Apply');
+    assertTrue(strpos($hookPage, ':not([name="dryRun"])') !== false, 'Hook page excludes Authoring Mode dryRun Save button');
     assertTrue(strpos($hookPage, 'function hpFindNativeApplyButton()') !== false, 'Hook page defines native Apply button lookup');
     assertTrue(strpos($hookPage, 'if (data.triggerNativeApply === true)') !== false, 'Hook page handles triggerNativeApply postMessage');
     return true;

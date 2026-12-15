@@ -71,7 +71,7 @@ function collectFormLabels($formLabels, $formMasks, $formConfigs, $enableWidget)
             if (isset($cfg['description']) && trim($cfg['description']) !== '') {
                 $labelItem['description'] = trim($cfg['description']);
             }
-            if (isset($cfg['display']) && in_array(trim($cfg['display']), ['always', 'advanced', 'hidden'], true)) {
+            if (isset($cfg['display']) && in_array(trim($cfg['display']), ['always', 'always-hide', 'advanced', 'advanced-hide', 'hidden'], true)) {
                 $labelItem['display'] = trim($cfg['display']);
             }
             if (isset($cfg['required'])) {
@@ -105,7 +105,6 @@ if (empty($var['csrf_token'])) {
     $var['csrf_token'] = $GLOBALS['var']['csrf_token']
         ?? $_SESSION['csrf_token']
         ?? (file_exists('/var/local/emhttp/var.ini') ? (@parse_ini_file('/var/local/emhttp/var.ini', false, INI_SCANNER_RAW)['csrf_token'] ?? null) : null)
-        ?? $_COOKIE['csrf_token']
         ?? '';
 }
 
@@ -118,7 +117,6 @@ if (in_array($action, $modifyingActions, true)) {
         ?? $GLOBALS['var']['csrf_token']
         ?? $_SESSION['csrf_token']
         ?? (file_exists('/var/local/emhttp/var.ini') ? (@parse_ini_file('/var/local/emhttp/var.ini', false, INI_SCANNER_RAW)['csrf_token'] ?? null) : null)
-        ?? $_COOKIE['csrf_token']
         ?? null;
     $providedToken = $_POST['csrf_token'] ?? $_REQUEST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (empty($sessionToken) || empty($providedToken) || !hash_equals((string)$sessionToken, (string)$providedToken)) {
@@ -621,18 +619,27 @@ switch ($action) {
         break;
 
     // -------------------------------------------------------
-    // TEMPLATE_CLONE: Clone a default preset into a custom template
+    // TEMPLATE_CLONE: Clone a default preset or custom template into a custom template
     // -------------------------------------------------------
     case 'template_clone':
-        $presetKey = isset($_POST['preset_key']) ? trim($_POST['preset_key']) : '';
-        $customName = isset($_POST['name']) ? trim($_POST['name']) : '';
+        $sourceType = isset($_POST['source_type']) ? trim($_POST['source_type']) : 'default';
+        $customName = isset($_POST['new_name']) ? trim($_POST['new_name']) : (isset($_POST['name']) ? trim($_POST['name']) : '');
 
-        if (empty($presetKey) || empty($customName)) {
-            echo json_encode(['success' => false, 'error' => 'Preset key and template name are required.']);
-            exit;
+        if ($sourceType === 'custom') {
+            $templateId = isset($_POST['template_id']) ? trim($_POST['template_id']) : '';
+            if (empty($templateId) || empty($customName)) {
+                echo json_encode(['success' => false, 'error' => 'Source template ID and new name are required.']);
+                exit;
+            }
+            $result = cloneCustomUserTemplate($templateId, $customName);
+        } else {
+            $presetKey = isset($_POST['preset_key']) ? trim($_POST['preset_key']) : '';
+            if (empty($presetKey) || empty($customName)) {
+                echo json_encode(['success' => false, 'error' => 'Preset key and template name are required.']);
+                exit;
+            }
+            $result = cloneDefaultAsUserTemplate($presetKey, $customName);
         }
-
-        $result = cloneDefaultAsUserTemplate($presetKey, $customName);
         echo json_encode($result);
         break;
 
@@ -1152,11 +1159,11 @@ switch ($action) {
     case 'download_support_bundle':
         $bundleData = [
             'generated_at'   => date('Y-m-d H:i:s'),
-            'plugin_version' => '2026.12.08.1',
+            'plugin_version' => getPluginVersion(),
             'php_version'    => PHP_VERSION,
             'os'             => PHP_OS,
             'settings'       => $settings,
-            'user_templates' => loadUserTemplates(),
+            'user_templates' => redactUserTemplatesForSupport(loadUserTemplates()),
             'templates_meta' => [],
         ];
 
@@ -1167,12 +1174,7 @@ switch ($action) {
             $readRes = readTemplate($tName);
             if ($readRes['success']) {
                 $meta = getContainerMeta($readRes['doc']);
-                $labels = getHomepageLabels($readRes['doc']);
-                foreach ($labels as $tgt => &$lData) {
-                    if (isMaskTrue($lData['mask'] ?? false) || strpos($tgt, 'key') !== false || strpos($tgt, 'password') !== false || strpos($tgt, 'token') !== false) {
-                        $lData['value'] = '***REDACTED***';
-                    }
-                }
+                $labels = redactTemplateLabelsForSupport(getHomepageLabels($readRes['doc']));
                 $bundleData['templates_meta'][$tName] = [
                     'meta'   => $meta,
                     'labels' => $labels,
@@ -1229,7 +1231,11 @@ switch ($action) {
     // SYNC_SERVICES_YAML: Atomically sync to appdata services.yaml
     // -------------------------------------------------------
     case 'sync_services_yaml':
-        $filePath = !empty($settings['HOMEPAGE_SERVICES_FILE_PATH']) ? $settings['HOMEPAGE_SERVICES_FILE_PATH'] : '/mnt/user/appdata/homepage/config/services.yaml';
+        $filePath = trim((string)(!empty($settings['HOMEPAGE_SERVICES_FILE_PATH']) ? $settings['HOMEPAGE_SERVICES_FILE_PATH'] : '/mnt/user/appdata/homepage/config/services.yaml'));
+        if ($filePath === '' || strpos($filePath, "\0") !== false || preg_match('#(^|[\\/])\.\.([\\/]|$)#', $filePath) || !preg_match('/\.ya?ml$/i', $filePath)) {
+            echo json_encode(['success' => false, 'error' => 'Invalid services.yaml path: must be a .yaml/.yml file without traversal segments.']);
+            exit;
+        }
         $targetDir = dirname($filePath);
         if (!is_dir($targetDir)) {
             @mkdir($targetDir, 0755, true);

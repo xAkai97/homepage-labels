@@ -3,11 +3,9 @@
 <!DOCTYPE PLUGIN [
   <!ENTITY name        "homepage-labels">
   <!ENTITY author      "xAkai97">
-  <!ENTITY version     "2026.12.08.2">
+  <!ENTITY version     "2026.12.15">
   <!ENTITY gitURL      "https://raw.githubusercontent.com/xAkai97/homepage-labels/main">
   <!ENTITY pluginURL   "&gitURL;/homepage-labels.plg">
-  <!ENTITY pkgURL      "&gitURL;/archive/&name;-&version;.txz">
-  <!ENTITY md5         "">
   <!ENTITY launch      "Settings/HomepageLabels">
   <!ENTITY plugdir     "/usr/local/emhttp/plugins/&name;">
   <!ENTITY cfgdir      "/boot/config/plugins/&name;">
@@ -23,6 +21,13 @@
          support="https://github.com/xAkai97/homepage-labels/issues">
 
 <CHANGES>
+###2026.12.15
+- Overlay: Fixed native Docker Edit DOM synchronization (#ConfigNum, confType[], makeConfig, and contName change unlock) so Apply executes reliably and excludes the link on post-submit result views
+- UI: Disabled toolbar Apply, URL Test, Export Templates, services.yaml export/sync, Filter Clear All, and selection-dependent Manage actions when prerequisites are missing
+- Security: Redacted sensitive user template and camelCase secret fields in support bundles, removed cookie fallback in server CSRF checks, hardened probeHttpConnection() and sync_services_yaml path checks
+- Fix: Added custom template cloning support in template_clone, expanded Unraid Display mode whitelist (always-hide / advanced-hide), dynamic PLG version in diagnostics, and removed unused .txz entities
+- Tests: Expanded automated test suite to 88 passing tests
+
 ###2026.12.08.2
 - UI: Added unified split Save &amp; Apply button with upward drop-up menu (Save &amp; Apply (Unraid Form), Save &amp; Apply (Recreate Container), and one-off Save XML Only)
 - Overlay: Added fast native Apply handoff syncing labels into Unraid's open Docker Edit form and triggering Unraid's native Apply button

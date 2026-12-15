@@ -1637,11 +1637,98 @@ function saveUserTemplates($data) {
 
     // Atomic file replacement to eliminate unsafe in-place truncate
     if (!@rename($tmpPath, USER_TEMPLATES_PATH)) {
-        @copy($tmpPath, USER_TEMPLATES_PATH);
+        $copied = @copy($tmpPath, USER_TEMPLATES_PATH);
         @unlink($tmpPath);
+        if (!$copied) {
+            return false;
+        }
     }
 
     return true;
+}
+
+/**
+ * Determine if a Homepage target name holds sensitive credentials.
+ *
+ * @param string $target Label target key (e.g., "homepage.widget.apiKey")
+ * @return bool
+ */
+function isSensitiveHomepageTarget($target) {
+    return preg_match('/(key|token|secret|password|passwd|pass|auth|apikey)/i', (string)$target) === 1;
+}
+
+/**
+ * Redact masked/sensitive label values for support diagnostics.
+ *
+ * @param array $labels Extracted template labels map
+ * @return array Redacted labels map
+ */
+function redactTemplateLabelsForSupport($labels) {
+    if (!is_array($labels)) {
+        return [];
+    }
+    foreach ($labels as $tgt => &$lData) {
+        if (!is_array($lData)) {
+            continue;
+        }
+        $val = (string)($lData['value'] ?? '');
+        $def = (string)($lData['default'] ?? '');
+        if ((function_exists('isMaskTrue') && isMaskTrue($lData['mask'] ?? false)) || isSensitiveHomepageTarget($tgt)) {
+            if ($val !== '') {
+                $lData['value'] = '***REDACTED***';
+            }
+            if ($def !== '') {
+                $lData['default'] = '***REDACTED***';
+            }
+        }
+    }
+    unset($lData);
+    return $labels;
+}
+
+/**
+ * Redact sensitive values inside saved user custom templates for support diagnostics.
+ *
+ * @param array $userTemplatesData Loaded user templates structure
+ * @return array Redacted templates structure
+ */
+function redactUserTemplatesForSupport($userTemplatesData) {
+    if (!is_array($userTemplatesData) || empty($userTemplatesData['templates']) || !is_array($userTemplatesData['templates'])) {
+        return $userTemplatesData;
+    }
+    foreach ($userTemplatesData['templates'] as &$tpl) {
+        if (!is_array($tpl) || empty($tpl['fields']) || !is_array($tpl['fields'])) {
+            continue;
+        }
+        $tpl['fields'] = redactTemplateLabelsForSupport($tpl['fields']);
+    }
+    unset($tpl);
+    return $userTemplatesData;
+}
+
+/**
+ * Read active plugin version from homepage-labels.plg.
+ *
+ * @param string|null $plgPath Optional manifest path override
+ * @return string Version string or "unknown"
+ */
+function getPluginVersion($plgPath = null) {
+    $candidates = [];
+    if (!empty($plgPath)) {
+        $candidates[] = $plgPath;
+    } else {
+        $candidates[] = '/boot/config/plugins/homepage-labels.plg';
+        $candidates[] = dirname(__DIR__, 7) . DIRECTORY_SEPARATOR . 'homepage-labels.plg';
+    }
+    foreach ($candidates as $path) {
+        if (is_file($path)) {
+            $content = @file_get_contents($path);
+            if ($content !== false && preg_match('/<!ENTITY\s+version\s+"([^"]+)"/i', $content, $m)) {
+                return trim($m[1]);
+            }
+        }
+    }
+    return 'unknown';
 }
 
 /**
@@ -1734,7 +1821,56 @@ function cloneDefaultAsUserTemplate($presetKey, $customName) {
         return ['success' => false, 'error' => 'Failed to save template to disk.'];
     }
 
-    return ['success' => true, 'id' => $key, 'name' => $customName];
+    return ['success' => true, 'id' => $key, 'new_template_id' => $key, 'name' => $customName];
+}
+
+/**
+ * Clone an existing custom user template into a new editable custom template.
+ *
+ * @param string $templateId Source custom template identifier
+ * @param string $customName New template display name
+ * @return array Result ['success' => bool, 'id' => string, 'new_template_id' => string, 'name' => string, 'error' => ?string]
+ */
+function cloneCustomUserTemplate($templateId, $customName) {
+    $customName = trim((string)$customName);
+    if (empty($customName)) {
+        return ['success' => false, 'error' => 'Template name cannot be empty.'];
+    }
+
+    $userTemplatesData = loadUserTemplates();
+    $templates = $userTemplatesData['templates'] ?? [];
+    if (!isset($templates[$templateId])) {
+        return ['success' => false, 'error' => 'Source template not found: ' . $templateId];
+    }
+
+    $source = $templates[$templateId];
+    $baseKey = strtolower(preg_replace('/[^a-zA-Z0-9_\-]/', '-', $customName));
+    if ($baseKey === '') {
+        $baseKey = 'tpl-' . substr(md5(uniqid('', true)), 0, 8);
+    }
+    $key = $baseKey;
+    $counter = 2;
+    while (isset($templates[$key])) {
+        $key = "{$baseKey}-{$counter}";
+        $counter++;
+    }
+
+    $templates[$key] = [
+        'id'             => $key,
+        'name'           => $customName,
+        'created'        => date('c'),
+        'modified'       => date('c'),
+        'cloned_from'    => $templateId,
+        'widget_enabled' => !empty($source['widget_enabled']),
+        'fields'         => isset($source['fields']) && is_array($source['fields']) ? $source['fields'] : [],
+    ];
+
+    $userTemplatesData['templates'] = $templates;
+    if (!saveUserTemplates($userTemplatesData)) {
+        return ['success' => false, 'error' => 'Failed to save cloned template to disk.'];
+    }
+
+    return ['success' => true, 'id' => $key, 'new_template_id' => $key, 'name' => $customName];
 }
 
 /**
@@ -1784,7 +1920,7 @@ function saveCustomUserTemplate($name, $fields, $widgetEnabled = false, $templat
         if (isset($data['description']) && trim($data['description']) !== '') {
             $fieldEntry['description'] = trim((string)$data['description']);
         }
-        if (isset($data['display']) && in_array(trim($data['display']), ['always', 'advanced', 'hidden'], true)) {
+        if (isset($data['display']) && in_array(trim($data['display']), ['always', 'always-hide', 'advanced', 'advanced-hide', 'hidden'], true)) {
             $fieldEntry['display'] = trim((string)$data['display']);
         }
         if (isset($data['required'])) {
@@ -2250,12 +2386,15 @@ function probeHttpConnection($url, $options = []) {
         ];
     }
 
-    $timeout = isset($options['timeout']) ? (int)$options['timeout'] : 4;
-    $method = strtoupper($options['method'] ?? 'GET');
-    $key = trim($options['key'] ?? '');
-    $username = trim($options['username'] ?? '');
-    $password = trim($options['password'] ?? '');
-    $widgetType = strtolower(trim($options['widget_type'] ?? ''));
+    $timeout = max(1, min(15, isset($options['timeout']) ? (int)$options['timeout'] : 4));
+    $method = strtoupper(trim((string)($options['method'] ?? 'GET')));
+    if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+        $method = 'GET';
+    }
+    $key = preg_replace('/[\r\n]+/', '', trim((string)($options['key'] ?? '')));
+    $username = preg_replace('/[\r\n]+/', '', trim((string)($options['username'] ?? '')));
+    $password = preg_replace('/[\r\n]+/', '', trim((string)($options['password'] ?? '')));
+    $widgetType = strtolower(trim((string)($options['widget_type'] ?? '')));
 
     // Construct headers
     $headers = [

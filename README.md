@@ -78,7 +78,7 @@ For technical details, configuration formats, and development guides, refer to t
 
 - [**Presets and Custom Templates**](docs/TEMPLATES.md): Shipped application presets, custom template JSON schema, import conflict handling, and custom preset overrides.
 - [**Architecture and File Structure**](docs/ARCHITECTURE.md): Directory layout, XML differential engine, hook mechanisms, and container execution model.
-- [**Development and Testing**](docs/DEVELOPMENT.md): Line ending requirements (LF), running the 85-test standalone test suite, keyword filters, and coding invariants.
+- [**Development and Testing**](docs/DEVELOPMENT.md): Line ending requirements (LF), running the 88-test standalone test suite, keyword filters, and coding invariants.
 
 ---
 

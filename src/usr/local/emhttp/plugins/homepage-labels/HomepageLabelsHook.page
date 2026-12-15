@@ -186,22 +186,51 @@ if (file_exists($presetEnginePath)) {
         return '';
     }
 
+    /**
+     * Locate Unraid's main Docker template form element
+     */
+    function hpFindDockerForm() {
+        var $form = $('form[onsubmit*="prepareConfig"], form:has(input[name="contName"]), form#docker_form, form[name="docker_form"]').first();
+        if ($form.length) {
+            return $form;
+        }
+        return $('form[action*="UpdateContainer"]:has(input[name="contName"], input[name="confTarget[]"]), form[action*="AddContainer"]:has(input[name="contName"], input[name="confTarget[]"])').first();
+    }
+
+    /**
+     * Trigger Unraid's native dirty-form tracking and unlock the Apply submit button
+     */
+    function hpMarkDockerFormDirty() {
+        var $contName = $('input[name="contName"], input[name="Name"], #Name').first();
+        if ($contName.length) {
+            $contName.trigger('change');
+        }
+        var $form = hpFindDockerForm();
+        if ($form.length) {
+            $form.trigger('change');
+        }
+        var $applyBtn = hpFindNativeApplyButton();
+        if ($applyBtn.length) {
+            $applyBtn.prop('disabled', false).removeAttr('disabled');
+        }
+    }
+
     function hpAttachHookRow() {
         if ($('#hp-bottom-hook-row').length) return true;
 
-        var $form = $('form#docker_form, form[name="docker_form"], form[action*="Container"], form');
+        var $form = hpFindDockerForm();
         if (!$form.length) return false;
 
         // Count existing homepage labels in the form
         var labelCount = 0;
         var disabledLabelCount = 0;
 
-        $('input[name*="confTarget"], input[name*="Target"]').each(function() {
+        $form.find('input[name="confTarget[]"], input[name*="confTarget"], input[name*="Target"]').each(function() {
             var val = $(this).val() || '';
             if (val.indexOf('homepage.') === 0) {
-                var $row = $(this).closest('tr, div.shade');
-                var $typeSelect = $row.find('select[name*="confType"], select[name*="Type"]');
-                if ($typeSelect.val() === 'Disabled:Label') {
+                var $row = $(this).closest('[id^="ConfigNum"], [data-hp-injected="1"], tr, div.shade');
+                var $typeField = $row.find('input[name="confType[]"], select[name*="confType"], input[name*="Type"], select[name*="Type"]').first();
+                if ($typeField.val() === 'Disabled:Label') {
                     disabledLabelCount++;
                 } else {
                     labelCount++;
@@ -258,7 +287,10 @@ if (file_exists($presetEnginePath)) {
         $rowWrap.append($notice);
 
         // Place in its own native <dt>&nbsp;</dt><dd> row directly under "Add another Path, Port, Variable, Label or Device"
-        var $addConfigLink = $('a[onclick*="addConfigPopup"], a[onclick*="addConfig"], a:contains("Add another Path, Port, Variable, Label or Device"), a:contains("Add another Path")').first();
+        var $addConfigLink = $form.find('a[href*="addConfigPopup"], a[onclick*="addConfigPopup"], a[onclick*="addConfig"], a:contains("Add another Path, Port, Variable, Label or Device"), a:contains("Add another Path")').first();
+        if (!$addConfigLink.length) {
+            $addConfigLink = $('a[href*="addConfigPopup"], a[onclick*="addConfigPopup"], a[onclick*="addConfig"], a:contains("Add another Path, Port, Variable, Label or Device"), a:contains("Add another Path")').first();
+        }
         if ($addConfigLink.length) {
             var $targetDd = $addConfigLink.closest('dd');
             if ($targetDd.length) {
@@ -272,7 +304,7 @@ if (file_exists($presetEnginePath)) {
         }
 
         // Resilient fallback if Unraid changes the Add Config link in a future release
-        var $submitRow = $('#docker_buttons, input[type="submit"], button[type="submit"]').first().closest('dl, div, tr');
+        var $submitRow = $form.find('#docker_buttons, input[type="submit"], button[type="submit"]').first().closest('dl, div, tr');
         if ($submitRow.length) {
             var $fallbackDl = $('<dl><dt>&nbsp;</dt><dd></dd></dl>');
             $fallbackDl.find('dd').append($rowWrap);
@@ -301,18 +333,21 @@ if (file_exists($presetEnginePath)) {
      */
     function hpNativeToggleLabels(newType) {
         var count = 0;
-        $('input[name*="confTarget"], input[name*="Target"]').each(function() {
+        var $form = hpFindDockerForm();
+        var $scope = $form.length ? $form : $(document);
+        $scope.find('input[name="confTarget[]"], input[name*="confTarget"], input[name*="Target"]').each(function() {
             var val = $(this).val() || '';
             if (val.indexOf('homepage.') === 0) {
-                var $row = $(this).closest('tr, div.shade');
-                var $typeSelect = $row.find('select[name*="confType"], select[name*="Type"]');
-                if ($typeSelect.length) {
-                    $typeSelect.val(newType).trigger('change');
+                var $row = $(this).closest('[id^="ConfigNum"], [data-hp-injected="1"], tr, div.shade');
+                var $typeField = $row.find('input[name="confType[]"], select[name*="confType"], input[name*="Type"], select[name*="Type"]').first();
+                if ($typeField.length) {
+                    $typeField.val(newType).trigger('change');
                     count++;
                 }
             }
         });
         if (count > 0) {
+            hpMarkDockerFormDirty();
             var isPaused = (newType === 'Disabled:Label');
             var $badge = $('.hp-native-badge');
             if (!$badge.length) {
@@ -404,24 +439,53 @@ if (file_exists($presetEnginePath)) {
     }
 
     /**
+     * Escape HTML attribute values for safe DOM fallback injection
+     */
+    function hpEscapeAttr(str) {
+        return String(str === undefined || str === null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    /**
      * Synchronize saved Homepage labels back into Unraid's open docker_form DOM
      */
     function hpNativeSyncFormLabels(labelsMap) {
         labelsMap = labelsMap || {};
         var seenTargets = {};
+        var $form = hpFindDockerForm();
+        var $scope = $form.length ? $form : $(document);
 
-        $('input[name*="confTarget"], input[name*="Target"]').each(function() {
+        $scope.find('input[name="confTarget[]"], input[name*="confTarget"], input[name*="Target"]').each(function() {
             var targetVal = $(this).val() || '';
             if (targetVal.indexOf('homepage.') === 0) {
-                var $row = $(this).closest('tr, div.shade');
+                var $row = $(this).closest('[id^="ConfigNum"], [data-hp-injected="1"], tr, div.shade');
                 if (labelsMap.hasOwnProperty(targetVal)) {
                     var item = labelsMap[targetVal];
+                    var defaultVal = (item.default !== undefined && item.default !== '') ? item.default : (item.value || '');
                     seenTargets[targetVal] = true;
-                    $row.find('input[name*="confValue"], input[name*="Value"]').val(item.value || '');
-                    $row.find('input[name*="confDefault"], input[name*="Default"]').val(item.value || '');
-                    var $typeSelect = $row.find('select[name*="confType"], select[name*="Type"]');
-                    if ($typeSelect.length && $typeSelect.val() !== 'Label') {
-                        $typeSelect.val('Label').trigger('change');
+                    $row.find('input[name="confValue[]"], input[name*="confValue"], input[name*="Value"]').val(item.value || '').trigger('input').trigger('change');
+                    $row.find('input[name="confDefault[]"], input[name*="confDefault"], input[name*="Default"]').val(defaultVal);
+                    if (item.name) {
+                        $row.find('input[name="confName[]"], input[name*="confName"]').val(item.name);
+                    }
+                    if (item.description) {
+                        $row.find('input[name="confDescription[]"], input[name*="confDescription"]').val(item.description);
+                    }
+                    if (item.display) {
+                        $row.find('input[name="confDisplay[]"], input[name*="confDisplay"]').val(item.display);
+                    }
+                    if (item.required !== undefined) {
+                        $row.find('input[name="confRequired[]"], input[name*="confRequired"]').val(item.required === 'true' ? 'true' : 'false');
+                    }
+                    if (item.mask !== undefined) {
+                        $row.find('input[name="confMask[]"], input[name*="confMask"]').val(item.mask === 'true' ? 'true' : 'false');
+                    }
+                    var $typeField = $row.find('input[name="confType[]"], select[name*="confType"], input[name*="Type"], select[name*="Type"]').first();
+                    if ($typeField.length && $typeField.val() !== 'Label') {
+                        $typeField.val('Label').trigger('change');
                     }
                 } else {
                     $row.remove();
@@ -429,23 +493,94 @@ if (file_exists($presetEnginePath)) {
             }
         });
 
+        var addedViaMakeConfig = false;
         for (var target in labelsMap) {
             if (labelsMap.hasOwnProperty(target) && !seenTargets[target]) {
                 var lItem = labelsMap[target];
-                if (typeof addConfig === 'function') {
+                var lName = lItem.name || target;
+                var lDefault = (lItem.default !== undefined && lItem.default !== '') ? lItem.default : (lItem.value || '');
+                var lDisplay = lItem.display || 'always';
+                var lRequired = lItem.required === 'true' ? 'true' : 'false';
+                var lMask = lItem.mask === 'true' ? 'true' : 'false';
+                var lDesc = lItem.description || 'Homepage Discovery Label';
+                var lValue = lItem.value || '';
+
+                if (typeof makeConfig === 'function' && $('#templateDisplayConfig').length) {
+                    var nextNum;
+                    if (typeof window.confNum === 'number') {
+                        window.confNum += 1;
+                        nextNum = window.confNum;
+                    } else {
+                        nextNum = $('[id^="ConfigNum"]').length + 100;
+                    }
+                    var buttonsHtml = '<button type="button" onclick="editConfigPopup(' + nextNum + ',false)">Edit</button>' +
+                                      '<button type="button" onclick="removeConfig(' + nextNum + ')">Remove</button>';
+                    if (lDisplay === 'always-hide' || lDisplay === 'advanced-hide' || lRequired === 'true') {
+                        buttonsHtml = '<span class="advanced">' + buttonsHtml + '</span>';
+                    }
+                    var opts = {
+                        Number: nextNum,
+                        Name: lName,
+                        Target: target,
+                        Default: lDefault,
+                        Mode: '',
+                        Description: lDesc,
+                        Type: 'Label',
+                        Display: lDisplay,
+                        Required: lRequired,
+                        Mask: lMask,
+                        Value: lValue,
+                        Buttons: buttonsHtml
+                    };
+                    var newHtml = makeConfig(opts);
+                    var $dest = (lDisplay === 'advanced' || lDisplay === 'advanced-hide')
+                        ? $('#configLocationAdvanced')
+                        : $('#configLocation');
+                    if (!$dest.length) {
+                        $dest = $('#configLocation').length ? $('#configLocation') : $form;
+                    }
+                    $dest.append(newHtml);
+                    addedViaMakeConfig = true;
+                } else if (typeof addConfig === 'function') {
                     addConfig(
                         'Label',
-                        lItem.name || target,
+                        lName,
                         target,
-                        lItem.value || '',
-                        lItem.required === 'true',
-                        lItem.description || 'Homepage Discovery Label',
-                        lItem.mask === 'true',
-                        lItem.display || 'always'
+                        lValue,
+                        lRequired === 'true',
+                        lDesc,
+                        lMask === 'true',
+                        lDisplay
                     );
+                } else {
+                    var $fallbackDest = $('#configLocation').length ? $('#configLocation') : $form;
+                    if ($fallbackDest.length) {
+                        var $hiddenWrap = $('<div>').addClass('config_' + lDisplay).attr('data-hp-injected', '1').css('display', 'none');
+                        var fields = [
+                            ['confName[]', lName],
+                            ['confTarget[]', target],
+                            ['confDefault[]', lDefault],
+                            ['confMode[]', ''],
+                            ['confDescription[]', lDesc],
+                            ['confType[]', 'Label'],
+                            ['confDisplay[]', lDisplay],
+                            ['confRequired[]', lRequired],
+                            ['confMask[]', lMask],
+                            ['confValue[]', lValue]
+                        ];
+                        for (var f = 0; f < fields.length; f++) {
+                            $hiddenWrap.append('<input type="hidden" name="' + fields[f][0] + '" value="' + hpEscapeAttr(fields[f][1]) + '">');
+                        }
+                        $fallbackDest.append($hiddenWrap);
+                    }
                 }
             }
         }
+
+        if (addedViaMakeConfig && typeof reloadTriggers === 'function') {
+            reloadTriggers();
+        }
+        hpMarkDockerFormDirty();
 
         var activeTotal = Object.keys(labelsMap).length;
         var $badge = $('.hp-native-badge');
@@ -464,21 +599,19 @@ if (file_exists($presetEnginePath)) {
     }
 
     /**
-     * Locate Unraid's native Docker Edit Apply/submit button
+     * Locate Unraid's native Docker Edit Apply/submit button (never Authoring Mode's dryRun Save button)
      */
     function hpFindNativeApplyButton() {
-        var $scope = $('#docker_form, form[name="docker_form"], form[action*="UpdateContainer"], form[action*="AddContainer"]').first();
+        var $scope = hpFindDockerForm();
         var selectors = [
-            '#docker_buttons input[type="submit"][value="Apply"]',
-            '#docker_buttons input[type="submit"]',
-            'input[type="submit"][value="Apply"]',
-            'button[type="submit"][value="Apply"]',
-            'input[type="submit"]',
-            'button[type="submit"]'
+            'input[type="submit"][value*="Apply"]:not([name="dryRun"])',
+            '#docker_buttons input[type="submit"]:not([name="dryRun"])',
+            'input[type="submit"]:not([name="dryRun"])',
+            'button[type="submit"]:not([name="dryRun"])'
         ];
-        var $roots = $scope.length ? $scope.add($(document)) : $(document);
-        for (var r = 0; r < $roots.length; r++) {
-            var $root = $($roots[r]);
+        var roots = $scope.length ? [$scope, $(document)] : [$(document)];
+        for (var r = 0; r < roots.length; r++) {
+            var $root = roots[r];
             for (var s = 0; s < selectors.length; s++) {
                 var $candidates = $root.find(selectors[s]);
                 var $visible = $candidates.filter(':visible').first();
@@ -504,8 +637,10 @@ if (file_exists($presetEnginePath)) {
             var count = Object.keys(data.labels || {}).length;
             if (data.triggerNativeApply === true) {
                 hpCloseOverlayEditor();
+                hpMarkDockerFormDirty();
                 var $applyBtn = hpFindNativeApplyButton();
                 if ($applyBtn.length) {
+                    $applyBtn.prop('disabled', false).removeAttr('disabled');
                     $('#hp-native-notice')
                         .css({
                             'display': 'inline-block',
@@ -518,8 +653,9 @@ if (file_exists($presetEnginePath)) {
                         })
                         .html('<i class="fa fa-check-circle"></i> Synced <strong>' + count + '</strong> Homepage label(s) &mdash; applying via Unraid native form...');
                     setTimeout(function() {
+                        $applyBtn.prop('disabled', false).removeAttr('disabled');
                         $applyBtn.get(0).click();
-                    }, 60);
+                    }, 80);
                 } else {
                     $('#hp-native-notice')
                         .css({

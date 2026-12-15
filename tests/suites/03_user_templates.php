@@ -153,3 +153,26 @@ test('importUserTemplates() rejects malformed JSON fail-closed', function() {
     assertTrue(strpos($emptyRes['error'], 'No templates found') !== false, 'Error mentions no templates found');
     return true;
 });
+
+test('cloneCustomUserTemplate() clones existing custom template and saveCustomUserTemplate() preserves Unraid hide Display modes', function() {
+    $res = saveCustomUserTemplate('Source Custom', [
+        'homepage.group' => ['value' => 'Media', 'mask' => 'false', 'active' => true, 'display' => 'always-hide'],
+        'homepage.name'  => ['value' => 'Source App', 'mask' => 'false', 'active' => true, 'display' => 'advanced-hide'],
+    ], false);
+    assertTrue($res['success'], 'Source custom template created');
+
+    $loaded = loadUserTemplates();
+    $savedTpl = $loaded['templates'][$res['id']] ?? [];
+    assertEqual($savedTpl['fields']['homepage.group']['display'] ?? '', 'always-hide', 'Preserves always-hide Display attribute');
+    assertEqual($savedTpl['fields']['homepage.name']['display'] ?? '', 'advanced-hide', 'Preserves advanced-hide Display attribute');
+
+    $cloned = cloneCustomUserTemplate($res['id'], 'Cloned Custom');
+    assertTrue($cloned['success'], 'cloneCustomUserTemplate() succeeds');
+    assertEqual($cloned['new_template_id'], $cloned['id'], 'Returns new_template_id matching UI expectation');
+    $loadedAfter = loadUserTemplates();
+    assertTrue(isset($loadedAfter['templates'][$cloned['id']]), 'Cloned template persisted in store');
+    assertEqual($loadedAfter['templates'][$cloned['id']]['cloned_from'], $res['id'], 'Records source template ID in cloned_from');
+
+    saveUserTemplates(['version' => '1.0', 'templates' => []]);
+    return true;
+});

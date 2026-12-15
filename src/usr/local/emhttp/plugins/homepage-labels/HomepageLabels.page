@@ -253,6 +253,14 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         background: rgba(230, 81, 0, 0.12) !important;
         text-decoration: underline;
     }
+    .homepage-btn-reset-filters:disabled,
+    .homepage-btn-reset-filters:disabled:hover {
+        opacity: 0.4 !important;
+        cursor: not-allowed !important;
+        background: transparent !important;
+        text-decoration: none !important;
+        color: inherit !important;
+    }
     .homepage-dropdown-section-title {
         padding: 0.6em 1.1em 0.25em 1.1em;
         font-size: 0.8em;
@@ -295,6 +303,14 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         background: rgba(230, 81, 0, 0.12);
         color: #e65100;
         font-weight: 600;
+    }
+    .homepage-dropdown-item--disabled,
+    .homepage-dropdown-item--disabled:hover {
+        opacity: 0.45 !important;
+        cursor: not-allowed !important;
+        background: transparent !important;
+        color: inherit !important;
+        font-weight: normal !important;
     }
     .homepage-dropdown-item .homepage-tab-count {
         margin-left: auto;
@@ -833,6 +849,15 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         color: #ffffff !important;
         border-color: #bf360c !important;
     }
+    button.homepage-btn--apply-tpl:disabled,
+    button.homepage-btn--apply-tpl:disabled:hover {
+        background: rgba(120, 120, 120, 0.1) !important;
+        background-color: rgba(120, 120, 120, 0.1) !important;
+        color: inherit !important;
+        border-color: rgba(120, 120, 120, 0.28) !important;
+        opacity: 0.48 !important;
+        cursor: not-allowed !important;
+    }
     a.homepage-btn--config, button.homepage-btn--config {
         background: rgba(120, 120, 120, 0.12) !important;
         background-color: rgba(120, 120, 120, 0.12) !important;
@@ -843,6 +868,14 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
         background: rgba(120, 120, 120, 0.22) !important;
         background-color: rgba(120, 120, 120, 0.22) !important;
         border-color: rgba(120, 120, 120, 0.45) !important;
+    }
+    button.homepage-btn--config:disabled,
+    button.homepage-btn--config:disabled:hover {
+        background: rgba(120, 120, 120, 0.1) !important;
+        background-color: rgba(120, 120, 120, 0.1) !important;
+        border-color: rgba(120, 120, 120, 0.25) !important;
+        opacity: 0.48 !important;
+        cursor: not-allowed !important;
     }
     a.homepage-btn--disable, button.homepage-btn--disable {
         background: rgba(229, 57, 53, 0.1) !important;
@@ -2129,6 +2162,14 @@ $isEmbed = isset($_GET['embed']) && $_GET['embed'] === '1';
     .homepage-btn--test-conn:hover {
         background: rgba(230, 81, 0, 0.22) !important;
     }
+    .homepage-btn--test-conn:disabled,
+    .homepage-btn--test-conn:disabled:hover {
+        background: rgba(120, 120, 120, 0.1) !important;
+        border-color: rgba(120, 120, 120, 0.28) !important;
+        color: inherit !important;
+        opacity: 0.48 !important;
+        cursor: not-allowed !important;
+    }
     .homepage-test-status {
         display: inline-flex;
         align-items: center;
@@ -2523,7 +2564,7 @@ if ($editContainer) {
     echo '<div class="homepage-dropdown-menu" id="homepage-filter-menu" onclick="event.stopPropagation()">';
     echo '<div class="homepage-dropdown-header">';
     echo '<span><i class="fa fa-filter"></i> Filters</span>';
-    echo '<button type="button" class="homepage-btn-reset-filters" onclick="homepageResetFilters()">Clear All</button>';
+    echo '<button type="button" id="btn-reset-filters" class="homepage-btn-reset-filters" disabled="disabled" onclick="homepageResetFilters()">Clear All</button>';
     echo '</div>';
 
     echo '<div class="homepage-dropdown-section-title">Discovery Status</div>';
@@ -2591,8 +2632,12 @@ if ($editContainer) {
         '<option value="125"' . ($fontScale === '125' ? ' selected' : '') . '>125% (+25%)</option>' .
         '<option value="140"' . ($fontScale === '140' ? ' selected' : '') . '>140% (+40%)</option>' .
         '</select></div>';
-    echo '<button type="button" class="homepage-btn homepage-btn--config" onclick="homepageExportServicesYaml()" title="Export active containers to services.yaml"><i class="fa fa-download"></i> services.yaml</button>';
-    echo '<button type="button" class="homepage-btn homepage-btn--config" onclick="homepageSyncServicesYaml()" title="Direct-sync active containers to Homepage services.yaml in appdata"><i class="fa fa-refresh"></i> Sync services.yaml</button>';
+    $hasActiveContainers = ($activeCount > 0);
+    $svcDisabledAttr = $hasActiveContainers ? '' : ' disabled="disabled"';
+    $exportServicesTitle = $hasActiveContainers ? 'Export active containers to services.yaml' : 'Configure at least one active container first';
+    $syncServicesTitle = $hasActiveContainers ? 'Direct-sync active containers to Homepage services.yaml in appdata' : 'Configure at least one active container first';
+    echo '<button type="button" id="btn-export-services-yaml" class="homepage-btn homepage-btn--config"' . $svcDisabledAttr . ' onclick="homepageExportServicesYaml()" title="' . $exportServicesTitle . '"><i class="fa fa-download"></i> services.yaml</button>';
+    echo '<button type="button" id="btn-sync-services-yaml" class="homepage-btn homepage-btn--config"' . $svcDisabledAttr . ' onclick="homepageSyncServicesYaml()" title="' . $syncServicesTitle . '"><i class="fa fa-refresh"></i> Sync services.yaml</button>';
     echo '</div>';
     echo '</div>';
 
@@ -2663,6 +2708,15 @@ $(function() {
         homepageRefreshAllBadges();
     }
 
+    if ($('#btn-apply-unified-template').length) {
+        homepageSyncUnifiedApplyBtnState();
+    }
+
+    $(document).on('input change', '#field-homepage-widget-url, #field-homepage-siteMonitor', function() {
+        homepageSyncTestConnButtons();
+    });
+    homepageSyncTestConnButtons();
+
     // Track unsaved changes
     $(window).on('beforeunload', function() {
         if (homepageFormDirty) {
@@ -2709,6 +2763,7 @@ function homepageFilterChanged() {
     });
 
     var totalSelected = selectedStatuses.length + selectedFeatures.length + selectedGroups.length;
+    $('#btn-reset-filters').prop('disabled', totalSelected === 0);
     var $filterBtn = $('#homepage-filter-dropdown-wrap .homepage-btn--filter');
     if (totalSelected === 0) {
         $('#filter-btn-label').text('Filter: All (' + $('.homepage-row').length + ')');
@@ -3633,6 +3688,7 @@ function homepageGetLabelSortWeight(target) {
  * Re-generate live Homepage YAML and Docker labels preview.
  */
 function homepageUpdateLivePreview() {
+    homepageSyncTestConnButtons();
     var group = $('input[name="labels[homepage.group]"]:not(:disabled)').val() || 'My Services';
     var name = $('input[name="labels[homepage.name]"]:not(:disabled)').val() || $('input[name="container"]').val() || 'My Container';
     var icon = $('input[name="labels[homepage.icon]"]:not(:disabled)').val() || '';
@@ -4267,6 +4323,7 @@ function homepageCollectActiveLabelsMap() {
         var isMasked = $drawer.find('.cfg-attr-mask').length ? ($drawer.find('.cfg-attr-mask').val() === 'true') : $row.find('input[type="checkbox"][name^="masks["]').is(':checked');
         result[target] = {
             value: val,
+            default: ($drawer.find('.cfg-attr-default').val() || ''),
             mask: isMasked ? 'true' : 'false',
             name: ($drawer.find('.cfg-attr-name').val() || target),
             description: ($drawer.find('.cfg-attr-description').val() || 'Homepage Discovery Label'),
@@ -4283,6 +4340,7 @@ function homepageCollectActiveLabelsMap() {
         if (key && key.indexOf('homepage.') === 0 && val) {
             result[key] = {
                 value: val,
+                default: ($cDrawer.find('.custom-cfg-default').val() || ''),
                 mask: masked ? 'true' : 'false',
                 name: ($cDrawer.find('.custom-cfg-name').val() || key),
                 description: ($cDrawer.find('.custom-cfg-desc').val() || 'Homepage Discovery Label'),
@@ -4414,9 +4472,64 @@ function homepageExecuteSaveLabels(recreate, options) {
    ========================================================================= */
 
 /**
+ * Enable or disable toolbar Apply button depending on whether a preset/template is selected.
+ */
+function homepageSyncUnifiedApplyBtnState() {
+    var val = $('#unified-template-select').val();
+    var hasSelection = !!(val && String(val).trim() !== '');
+    var isCustomSelected = hasSelection && String(val).indexOf('custom:') === 0;
+
+    var $btn = $('#btn-apply-unified-template');
+    if ($btn.length) {
+        $btn.prop('disabled', !hasSelection);
+        $btn.attr('title', hasSelection
+            ? 'Apply selected preset or custom template to form'
+            : 'Select a preset or custom template first');
+    }
+
+    var $cloneItem = $('#manage-item-clone');
+    if ($cloneItem.length) {
+        $cloneItem.toggleClass('homepage-dropdown-item--disabled', !hasSelection)
+            .attr('aria-disabled', hasSelection ? 'false' : 'true')
+            .attr('title', hasSelection
+                ? 'Clone selected preset or custom template into your custom templates'
+                : 'Select a preset or template to clone first');
+    }
+
+    var $renameItem = $('#manage-item-rename');
+    if ($renameItem.length) {
+        $renameItem.toggleClass('homepage-dropdown-item--disabled', !isCustomSelected)
+            .attr('aria-disabled', isCustomSelected ? 'false' : 'true')
+            .attr('title', isCustomSelected
+                ? 'Rename the selected custom template'
+                : 'Select a custom template to rename');
+    }
+
+    var $deleteItem = $('#manage-item-delete');
+    if ($deleteItem.length) {
+        $deleteItem.toggleClass('homepage-dropdown-item--disabled', !isCustomSelected)
+            .attr('aria-disabled', isCustomSelected ? 'false' : 'true')
+            .attr('title', isCustomSelected
+                ? 'Delete the selected custom template'
+                : 'Select a custom template to delete');
+    }
+
+    var hasCustomTemplates = $('#optgroup-custom-templates option').length > 0;
+    var $exportItem = $('#manage-item-export');
+    if ($exportItem.length) {
+        $exportItem.toggleClass('homepage-dropdown-item--disabled', !hasCustomTemplates)
+            .attr('aria-disabled', hasCustomTemplates ? 'false' : 'true')
+            .attr('title', hasCustomTemplates
+                ? 'Export custom templates to JSON'
+                : 'No custom templates saved yet to export');
+    }
+}
+
+/**
  * Handle selection change on the unified template select dropdown.
  */
 function homepageOnUnifiedTemplateChange(val) {
+    homepageSyncUnifiedApplyBtnState();
     if (!val) {
         $('#default-template-select').val('');
         $('#custom-template-select').val('');
@@ -4454,8 +4567,7 @@ function homepageApplyUnifiedTemplate() {
  */
 function homepageCloneUnifiedSelected() {
     var val = $('#unified-template-select').val();
-    if (!val) {
-        alert('Please select a preset or template to clone first.');
+    if (!val || $('#manage-item-clone').hasClass('homepage-dropdown-item--disabled')) {
         return;
     }
     if (val.indexOf('default:') === 0) {
@@ -4488,8 +4600,7 @@ function homepageCloneUnifiedSelected() {
  */
 function homepageRenameUnifiedSelected() {
     var val = $('#unified-template-select').val();
-    if (!val || val.indexOf('custom:') !== 0) {
-        alert('Please select a Custom Template (⭐) to rename. Built-in presets cannot be renamed.');
+    if (!val || val.indexOf('custom:') !== 0 || $('#manage-item-rename').hasClass('homepage-dropdown-item--disabled')) {
         return;
     }
     homepageRenameSelectedCustom();
@@ -4500,8 +4611,7 @@ function homepageRenameUnifiedSelected() {
  */
 function homepageDeleteUnifiedSelected() {
     var val = $('#unified-template-select').val();
-    if (!val || val.indexOf('custom:') !== 0) {
-        alert('Please select a Custom Template (⭐) to delete. Built-in presets cannot be deleted.');
+    if (!val || val.indexOf('custom:') !== 0 || $('#manage-item-delete').hasClass('homepage-dropdown-item--disabled')) {
         return;
     }
     homepageDeleteSelectedCustom();
@@ -4847,6 +4957,9 @@ function homepageDeleteSelectedCustom() {
  * If a custom template is currently selected in #custom-template-select, ask if the user wants to export only that one or all templates.
  */
 function homepageExportTemplates() {
+    if ($('#manage-item-export').hasClass('homepage-dropdown-item--disabled') || !$('#optgroup-custom-templates option').length) {
+        return;
+    }
     var selectedId = $('#custom-template-select').val();
     var url = '/plugins/homepage-labels/scripts/apply_labels.php?action=export_templates&download=1';
     if (selectedId) {
@@ -5107,6 +5220,7 @@ function homepageRefreshTemplateLists(selectedCustomId) {
                 if (selectedCustomId) {
                     $('#unified-template-select').val('custom:' + selectedCustomId);
                 }
+                homepageOnUnifiedTemplateChange($('#unified-template-select').val());
             }
         }
     }, 'json');
@@ -5932,6 +6046,27 @@ function homepageCloseBatchModal(reload) {
     $('#homepage-batch-modal').fadeOut(120);
     if (reload) {
         location.reload();
+    }
+}
+
+/**
+ * Sync Test Connection buttons disabled state with their corresponding URL inputs.
+ */
+function homepageSyncTestConnButtons() {
+    var $widgetBtn = $('#btn-test-conn-widget');
+    if ($widgetBtn.length) {
+        var $widgetInput = $('#field-homepage-widget-url');
+        var hasWidgetUrl = !$widgetInput.prop('disabled') && $.trim($widgetInput.val() || '') !== '';
+        $widgetBtn.prop('disabled', !hasWidgetUrl)
+            .attr('title', hasWidgetUrl ? 'Test widget connection' : 'Enter a URL first to test widget connection');
+    }
+
+    var $healthBtn = $('#btn-test-conn-health');
+    if ($healthBtn.length) {
+        var $healthInput = $('#field-homepage-siteMonitor');
+        var hasHealthUrl = !$healthInput.prop('disabled') && $.trim($healthInput.val() || '') !== '';
+        $healthBtn.prop('disabled', !hasHealthUrl)
+            .attr('title', hasHealthUrl ? 'Test site monitor health probe' : 'Enter a URL first to test site monitor probe');
     }
 }
 

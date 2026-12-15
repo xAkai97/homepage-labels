@@ -35,7 +35,6 @@ if (empty($var['csrf_token'])) {
     $var['csrf_token'] = $GLOBALS['var']['csrf_token']
         ?? $_SESSION['csrf_token']
         ?? (file_exists('/var/local/emhttp/var.ini') ? (@parse_ini_file('/var/local/emhttp/var.ini', false, INI_SCANNER_RAW)['csrf_token'] ?? null) : null)
-        ?? $_COOKIE['csrf_token']
         ?? '';
 }
 
@@ -51,7 +50,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         ?? $GLOBALS['var']['csrf_token']
         ?? $_SESSION['csrf_token']
         ?? (file_exists('/var/local/emhttp/var.ini') ? (@parse_ini_file('/var/local/emhttp/var.ini', false, INI_SCANNER_RAW)['csrf_token'] ?? null) : null)
-        ?? $_COOKIE['csrf_token']
         ?? null;
     $providedToken = $_POST['csrf_token'] ?? '';
     if (empty($sessionToken) || empty($providedToken) || !hash_equals((string)$sessionToken, (string)$providedToken)) {
@@ -66,11 +64,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     require_once '/usr/local/emhttp/plugins/homepage-labels/include/xml_parser.php';
     $bundleData = [
         'generated_at'   => date('Y-m-d H:i:s'),
-        'plugin_version' => '2026.12.08.1',
+        'plugin_version' => getPluginVersion(),
         'php_version'    => PHP_VERSION,
         'os'             => PHP_OS,
         'settings'       => $settings,
-        'user_templates' => loadUserTemplates(),
+        'user_templates' => redactUserTemplatesForSupport(loadUserTemplates()),
         'templates_meta' => [],
     ];
 
@@ -81,12 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $readRes = readTemplate($tName);
         if ($readRes['success']) {
             $meta = getContainerMeta($readRes['doc']);
-            $labels = getHomepageLabels($readRes['doc']);
-            foreach ($labels as $tgt => &$lData) {
-                if (isMaskTrue($lData['mask'] ?? false) || strpos($tgt, 'key') !== false || strpos($tgt, 'password') !== false || strpos($tgt, 'token') !== false) {
-                    $lData['value'] = '***REDACTED***';
-                }
-            }
+            $labels = redactTemplateLabelsForSupport(getHomepageLabels($readRes['doc']));
             $bundleData['templates_meta'][$tName] = [
                 'meta'   => $meta,
                 'labels' => $labels,
@@ -111,7 +104,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         ?? $GLOBALS['var']['csrf_token']
         ?? $_SESSION['csrf_token']
         ?? (file_exists('/var/local/emhttp/var.ini') ? (@parse_ini_file('/var/local/emhttp/var.ini', false, INI_SCANNER_RAW)['csrf_token'] ?? null) : null)
-        ?? $_COOKIE['csrf_token']
         ?? null;
     $providedToken = $_POST['csrf_token'] ?? '';
     if (empty($sessionToken) || empty($providedToken) || !hash_equals((string)$sessionToken, (string)$providedToken)) {
